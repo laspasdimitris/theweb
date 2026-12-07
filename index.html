@@ -168,6 +168,12 @@ body.tv .rise,body.tv .prog i:after{animation:none!important}
 .lb .r.top .rk{font-size:22px}
 .lb .nmw{min-width:0}
 .lb .nm{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stk{display:inline-block;margin-left:6px;font-family:var(--hd);font-weight:800;font-size:12px;color:#ffb34d;vertical-align:1px}
+.bounty{position:relative;overflow:hidden;border-radius:18px}.bounty:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%);transform:translateX(-100%);animation:shine 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+.feed .fi{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--gb)}.feed .fi:last-child{border-bottom:0}
+.feed .fi .em{font-size:18px;width:24px;text-align:center}.feed .fi .tx{flex:1;min-width:0}.feed .fi .tx b{color:#fff}.feed .fi .ag{color:var(--dm);font-size:12px;white-space:nowrap}.feed .fi.tier .em{filter:drop-shadow(0 0 6px rgba(229,69,63,.8))}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red2);box-shadow:0 0 10px var(--red2);margin-right:8px;vertical-align:2px;animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.3}}
 .lb .bar{height:4px;margin-top:5px;border-radius:9px;background:rgba(255,255,255,.06);overflow:hidden}
 .lb .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--redd),var(--red2));border-radius:9px}
 .lb .xp{font-family:var(--hd);font-weight:800;font-size:18px;text-align:right}
@@ -242,6 +248,23 @@ body.tv .glass.red{background:linear-gradient(160deg,#3a1312,#140909 60%,#0c0c0c
 .tvr .rk{font-family:var(--hd);font-weight:800;width:3vw;color:var(--mt);text-align:center}
 .tvr .av{width:3.2vw;height:3.2vw;font-size:1.2vw}
 .tvr .nm{font-weight:800;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvr .stk{font-size:1.2vw}
+.tick{display:flex;align-items:center;gap:1.4vw;margin:0 0 1.8vh;padding:1.1vh 1.4vw;overflow:hidden;white-space:nowrap}
+.tick .lbl{font-family:var(--hd);font-weight:800;font-size:1.4vw;color:var(--red2);text-transform:uppercase;letter-spacing:.15vw;flex:none;display:flex;align-items:center}
+.tick .lbl .live{width:1vw;height:1vw;margin-right:.7vw;vertical-align:0}
+.tick .mq{flex:1;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.tick .tr{display:inline-flex;gap:3vw;animation:mq var(--dur,40s) linear infinite;padding-left:2vw}
+.tick .it{font-size:1.5vw}.tick .it b{color:#fff}.tick .it .p{color:var(--red2);font-family:var(--hd);font-weight:800;margin-left:.5vw}
+@keyframes mq{to{transform:translateX(-50%)}}
+.tvbounty{border-color:rgba(255,138,122,.55)!important}
+.pcw{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.pcc{width:min(520px,100%);padding:28px 30px;text-align:center}
+.pcc .logo{margin:0 auto;width:150px;height:48px}
+.pcqr{margin:18px auto 10px;width:280px;height:280px;padding:14px;background:#fff;border-radius:18px;box-shadow:0 0 40px rgba(208,55,50,.35)}
+.pcqr img,.pcqr svg{width:100%;height:100%;display:block}
+.pccode{font-family:var(--hd);font-weight:800;font-size:34px;letter-spacing:8px;margin:6px 0 2px}
+.pcb{display:flex;gap:12px;align-items:center;text-align:left;margin-top:18px;padding:12px 14px;border:1px solid rgba(255,138,122,.4);border-radius:14px;background:rgba(255,138,122,.06)}
+.pcb .em{font-size:28px}
 .tvr .xp{font-family:var(--hd);font-weight:800}
 .tvr .tier{font-size:1.2vw;height:auto;padding:.3vh .6vw}
 .tvr.top{border-color:rgba(229,69,63,.5)}
@@ -265,13 +288,14 @@ body.tv .glass.red{background:linear-gradient(160deg,#3a1312,#140909 60%,#0c0c0c
 .tvtier .xp{font-family:var(--hd);font-weight:800;font-size:1.3vw;color:var(--mt)}
 .tvtier.legend{border-color:rgba(240,180,0,.5)}
 .tvf{display:flex;align-items:center;gap:2vw;margin-top:2vh;padding:2vh 2vw}
-.tvf .cta{font-family:var(--hd);font-weight:800;font-size:2.2vw;text-transform:uppercase;flex:1}
+.tvf .cta{font-family:var(--hd);font-weight:800;font-size:2vw;text-transform:uppercase;flex:1}
 .tvf .cta b{color:var(--red2)}
 .tvf .qrb{display:flex;flex-direction:column;align-items:center;gap:.5vh}
 .tvf .qrb span{font-family:var(--hd);font-weight:800;font-size:1vw;letter-spacing:.2vw;color:var(--mt)}
 .tvf .qrb.ci span{color:#fff}
 .tvf img{width:11vh;height:11vh;border-radius:8px;background:#fff;padding:4px}
-.tvf .qrb.ci img{width:15vh;height:15vh;box-shadow:0 0 0 4px var(--red),0 0 30px rgba(229,69,63,.5)}
+.tvf .qrb svg{width:12vh;height:12vh;border-radius:8px;display:block}
+.tvf .qrb.ci img,.tvf .qrb.ci svg{width:15vh;height:15vh;box-shadow:0 0 0 4px var(--red),0 0 30px rgba(229,69,63,.5)}
 .dots{display:flex;gap:8px;justify-content:center;margin-top:1.4vh}
 .dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.18)}
 .dots i.on{background:var(--red);box-shadow:var(--glow)}
@@ -290,7 +314,1259 @@ body.tv .glass.red{background:linear-gradient(160deg,#3a1312,#140909 60%,#0c0c0c
 <div id="app"><div class="spin"></div></div>
 <div class="toast glass" id="toast"></div>
 <script>
-const TV = false || location.hash === '#tv' || /[?&]tv\b/.test(location.search);
+/* QR encoder: QRCode for JavaScript (c) 2009 Kazuhiko Arase, MIT license, http://www.d-project.com/ */
+(function(){var M={},C={};function R(n){n=n.replace(/^\.\//,"").replace(/\.js$/,"");if(C[n])return C[n].exports;var m=C[n]={exports:{}};M[n](m,m.exports,R);return m.exports;}
+M["QR8bitByte"]=function(module,exports,require){var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+};
+M["QRBitBuffer"]=function(module,exports,require){function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+};
+M["QRErrorCorrectLevel"]=function(module,exports,require){module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+};
+M["QRMaskPattern"]=function(module,exports,require){module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+};
+M["QRMath"]=function(module,exports,require){var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+};
+M["QRMode"]=function(module,exports,require){module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+};
+M["QRPolynomial"]=function(module,exports,require){var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+};
+M["QRRSBlock"]=function(module,exports,require){var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+};
+M["QRUtil"]=function(module,exports,require){var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+};
+M["index"]=function(module,exports,require){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+};
+var QRCode=R("index"),L=R("QRErrorCorrectLevel");
+window.qrSvg=function(text){var q=new QRCode(-1,L.M);q.addData(text);q.make();var n=q.getModuleCount(),p='';for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))p+='M'+c+' '+r+'h1v1h-1z';return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 '+(n+4)+' '+(n+4)+'" shape-rendering="crispEdges"><rect x="-2" y="-2" width="'+(n+4)+'" height="'+(n+4)+'" fill="#fff"/><path d="'+p+'" fill="#000"/></svg>';};})();
+</script>
+<script>
+const PC = /[?&]pc\b/.test(location.search);
+const TV = !PC && false || location.hash === '#tv' || /[?&]tv\b/.test(location.search);
 const LOGO = 'logo.png';
 </script>
 <script>
@@ -302,7 +1578,7 @@ function api(fn, ...a) {
     const E = encodeURIComponent, U = window.SEASON_API;
     const j = r => r.json();
     if (fn === 'registerPlayer') return fetch(U, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ api: 'register' }, a[0])) }).then(j);
-    const q = fn === 'getPublicData' ? '?api=public' : fn === 'getPlayersList' ? '?api=players' : fn === 'checkIn' ? '?api=checkin&nick=' + E(a[0] || '') + '&code=' + E(a[1] || '') : fn === 'getTvCode' ? '?api=tv&k=' + E(a[0] || '') : '?api=player&nick=' + E(a[0] || '');
+    const q = fn === 'getPublicData' ? '?api=public' : fn === 'getPlayersList' ? '?api=players' : fn === 'checkIn' ? '?api=checkin&nick=' + E(a[0] || '') + '&code=' + E(a[1] || '') + '&d=' + E(a[2] || '') : fn === 'getTvCode' ? '?api=tv&k=' + E(a[0] || '') : '?api=player&nick=' + E(a[0] || '');
     return fetch(U + q).then(j).then(d => { if (d && d.error && fn !== 'getTvCode') throw new Error(d.error); return fn === 'getPlayerCard' && d && d.notFound ? null : d; });
   }
   if (!(window.google && google.script)) return new Promise((res, rej) => { try { if (!window.DEMO_API) throw new Error('not connected'); res(window.DEMO_API[fn](...a)); } catch (e) { rej(e); } });
@@ -317,7 +1593,7 @@ const IC = {
   hof: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v4M8 21h8"/></svg>'
 };
 const TABS = [['home', 'Αρχική'], ['lb', 'Κατάταξη'], ['bp', 'Battle Pass'], ['ch', 'Challenges'], ['hof', 'Hall of Fame']];
-const CAT = { 'Skill': '#E5453F', 'Μαγαζί': '#ffffff', 'Social': '#f0b400', 'Creative': '#ff8a7a', 'Τουρνουά': '#f0b400', 'Πάντα': '#a3a3a3' };
+const CAT = { 'Skill': '#E5453F', 'Μαγαζί': '#ffffff', 'Social': '#f0b400', 'Creative': '#ff8a7a', 'Τουρνουά': '#f0b400', 'Πάντα': '#a3a3a3', 'Bounty': '#ff8a7a' };
 const AVC = ['#D03732', '#B52519', '#E5453F', '#7d1a14', '#3b3b3b', '#565656', '#f2f2f2'];
 let D = null, view = 'home', me = null, meCard = null, animNext = true;
 
@@ -369,9 +1645,20 @@ function goalCard() {
   return '<div class="glass red goal rise" style="--i:1"><span class="pct">' + g.pct + '%</span><div class="k">🌍 Community Goal · ' + esc(st) + '</div><h2 style="padding-right:56px">' + esc(g.title) + '</h2>' +
     '<div class="big">' + nf(g.progress) + ' <span>/ ' + nf(g.target) + '</span></div><div class="prog"><i style="width:' + g.pct + '%"></i></div>' +
     '<div class="rwd"><span style="font-size:18px">🎁</span><div><span class="muted">Αν το πιάσουμε όλοι μαζί:</span><br><b>' + esc(g.reward) + '</b></div></div>' +
-    '<div class="sm muted">Κάθε challenge που ολοκληρώνει οποιοσδήποτε ανεβάζει τη μπάρα.</div></div>';
+    '<div class="sm muted">Μετράνε τα challenges παιχνιδιών, τα bounty και τα τουρνουά. Οι επισκέψεις και τα challenges ώρας δεν μετράνε.</div></div>';
 }
 
+function stk(n) { return n >= 2 ? '<span class="stk" title="εβδομάδες στη σειρά">🔥' + n + '</span>' : ''; }
+function ago(t) { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'τώρα' : m < 60 ? m + "'" : m < 1440 ? Math.round(m / 60) + 'ω' : Math.round(m / 1440) + 'μ'; }
+function feedHtml(n) {
+  const f = (D.feed || []).slice(0, n || 6);
+  if (!f.length) return '';
+  return '<div class="sect"><h3><span class="live"></span>Live στο μαγαζί</h3><div class="glass feed">' + f.map((e, i) => '<div class="fi rise' + (e.k ? ' ' + e.k : '') + '" style="--i:' + i + '"><span class="em">' + e.em + '</span><div class="tx"><b>' + esc(e.nick) + '</b> ' + (e.k ? esc(e.txt) : '· ' + esc(e.txt)) + (e.pts ? ' <span class="redt" style="font-weight:700">+' + e.pts + '</span>' : '') + '</div><span class="ag">' + ago(e.t) + '</span></div>').join('') + '</div></div>';
+}
+function bountyHtml(i) {
+  const b = D.bounty; if (!b) return '';
+  return '<div class="sect"><h3>🎯 Bounty της ημέρας</h3><div class="bounty">' + chCard(b, meCard && meCard.today && meCard.today[b.id], i || 0) + '</div><div class="sm muted" style="margin-top:6px">Αλλάζει κάθε μέρα στις 00:00.</div></div>';
+}
 function chCard(c, done, i) {
   return '<div class="glass chc lift rise' + (done ? ' done' : '') + '" style="--i:' + (i || 0) + ';--a:' + (CAT[c.cat] || '#E5453F') + '"><div class="top"><span class="em">' + c.emoji + '</span><div style="min-width:0"><div class="cat">' + esc(c.cat) + '</div><div class="tt">' + esc(c.title) + '</div></div><span class="pts">' + (done ? '✓' : '+' + c.pts) + '</span></div><div class="d">' + esc(c.desc) + '</div>' +
     (c.auto || c.api ? '<div><span class="pill">⚡ Μετράει αυτόματα' + (c.api ? ' · ' + esc(c.api) : '') + '</span></div>' : '') + '</div>';
@@ -382,18 +1669,19 @@ function vHome() {
   const pod = [1, 0, 2].map(i => lb[i] ? '<div class="glass pod p' + (i + 1) + (i === 0 ? ' red' : '') + ' rise" style="--i:' + (i + 2) + '">' + (i === 0 ? '<span class="crown">👑</span>' : '<span class="pl">' + (i + 1) + '</span>') + av(lb[i].nick, i === 0 ? 'xl' : 'lg') + '<div class="nn">' + esc(lb[i].nick) + '</div><div class="xp">' + nf(lb[i].xp) + ' XP ' + tierBadge(lb[i].tier) + '</div></div>' : '<div></div>').join('');
   return '<div class="hero"><div class="glass main rise"><div class="k">' + esc(weekLine()) + '</div><h1>' + esc(s.name) + '</h1>' + cdHtml() +
     '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><span class="pill r">' + nf(D.total) + ' παίκτες</span><span class="pill">' + nf(D.completions) + ' challenges</span><span class="pill">' + D.tiers.length + ' tiers δώρων</span></div>' +
-    '<div class="how"><div><b class="n">1</b><span><b>Γράψου</b> εδώ ή στον πάγκο</span></div><div><b class="n">2</b><span>Κάνε <b>challenges</b> και δείξ\' τα</span></div><div><b class="n">3</b><span>Μάζεψε <b>XP</b> και πάρε <b>δώρα</b> 🎁</span></div></div>' +
+    '<div class="how"><div><b class="n">1</b><span><b>Γράψου</b> εδώ σε 1 λεπτό</span></div><div><b class="n">2</b><span>Σκάναρε το <b>QR</b> στο μαγαζί και <b>παίξε</b></span></div><div><b class="n">3</b><span>Μάζεψε <b>XP</b> και πάρε <b>δώρα</b> 🎁</span></div></div>' +
     (meCard ? '' : '<button class="btn red big cta-join" data-v="join">📝 Γράψου στο Season Pass</button>') + '</div>' +
     goalCard() + '</div>' +
     (lb.length ? '<div class="sect"><h3>Top 3 του μήνα</h3><div class="podium">' + pod + '</div></div>' : '<div class="sect"><div class="glass empty">Κανείς ακόμα στο leaderboard. Γίνε ο πρώτος! 🔥</div></div>') +
     (D.pow ? '<div class="sect"><div class="glass pow lift rise" style="--i:5">' + av(D.pow.nick, 'lg') + '<div><div class="k">⭐ Player of the week</div><div class="num" style="font-size:26px">' + esc(D.pow.nick) + '</div><div class="muted sm">' + nf(D.pow.xp) + ' XP την προηγούμενη εβδομάδα</div></div></div></div>' : '') +
+    bountyHtml(5) + feedHtml(6) +
     '<div class="sect"><h3>Challenges εβδομάδας</h3><div class="sm muted" style="margin:-4px 0 10px">' + esc(chLine()) + '</div>' + (D.weekly.length ? '<div class="chs">' + D.weekly.map((c, i) => chCard(c, meCard && meCard.done[c.id], i + 6)).join('') + '</div>' : '<div class="glass empty">Τα challenges ανακοινώνονται τη Δευτέρα.</div>') + '</div>' +
     (D.discord ? '<div class="sect"><a class="btn red big" style="width:100%;text-decoration:none" href="' + esc(D.discord) + '" target="_blank" rel="noopener">💬 Μπες στο Discord μας</a></div>' : '');
 }
 
 function lbRows(list) {
   const top = list.length ? list[0].xp : 1;
-  return list.map((p, i) => '<div class="r rise' + (i < 3 ? ' top' : '') + (me && p.nick.toLowerCase() === me.toLowerCase() ? ' me' : '') + '" style="--i:' + i + '"><span class="rk">' + (medal(i) || p.rank) + '</span>' + av(p.nick) + '<div class="nmw"><div class="nm">' + esc(p.nick) + '</div><div class="bar"><i style="width:' + Math.max(4, Math.round(p.xp / top * 100)) + '%"></i></div></div>' + tierBadge(p.tier) +
+  return list.map((p, i) => '<div class="r rise' + (i < 3 ? ' top' : '') + (me && p.nick.toLowerCase() === me.toLowerCase() ? ' me' : '') + '" style="--i:' + i + '"><span class="rk">' + (medal(i) || p.rank) + '</span>' + av(p.nick) + '<div class="nmw"><div class="nm">' + esc(p.nick) + stk(p.streak) + '</div><div class="bar"><i style="width:' + Math.max(4, Math.round(p.xp / top * 100)) + '%"></i></div></div>' + tierBadge(p.tier) +
     '<span class="dl ' + (p.delta > 0 ? 'up' : p.delta < 0 ? 'dn' : '') + '">' + (p.delta > 0 ? '▲' + p.delta : p.delta < 0 ? '▼' + (-p.delta) : p.delta === 0 ? '–' : '<span class="pill" style="font-size:10px;padding:1px 6px">NEW</span>') + '</span><span class="xp">' + nf(p.xp) + '</span></div>').join('');
 }
 function vLb() {
@@ -414,7 +1702,7 @@ function vBp() {
   if (c) {
     const next = T.find(t => t.n === c.tier + 1), cur = T.find(t => t.n === c.tier);
     const base = cur ? cur.pts : 0, pct = next ? Math.round((c.xp - base) / (next.pts - base) * 100) : 100;
-    card = '<div class="glass red pcard rise">' + ring(pct, 'T' + c.tier, 'TIER') + '<div class="info"><div class="row1"><span class="nick">' + esc(c.nick) + '</span><span class="pill">#' + (c.rank || '–') + ' από ' + c.total + '</span><button class="btn" id="forget">Αλλαγή</button></div>' +
+    card = '<div class="glass red pcard rise">' + ring(pct, 'T' + c.tier, 'TIER') + '<div class="info"><div class="row1"><span class="nick">' + esc(c.nick) + '</span><span class="pill">#' + (c.rank || '–') + ' από ' + c.total + '</span>' + (c.streak >= 2 ? '<span class="pill" style="color:#ffb34d">🔥 ' + c.streak + ' εβδ.</span>' : '') + '<button class="btn" id="forget">Αλλαγή</button></div>' +
       '<div class="num" style="font-size:30px;margin:8px 0 4px">' + nf(c.xp) + ' <span class="muted" style="font-size:16px">XP</span></div>' +
       '<div class="sm muted">' + (next ? 'Επόμενο: ' + next.emoji + ' <b style="color:#fff">' + esc(next.reward) + '</b> σε <b class="redt">' + nf(next.pts - c.xp) + ' XP</b>' : 'MAX TIER 👑 Είσαι Legend του μήνα!') + '</div></div></div>';
   } else {
@@ -431,11 +1719,11 @@ function vBp() {
 }
 
 function vCh() {
-  return '<div class="sect"><div class="k">' + esc(chLine()) + '</div><h1 style="margin:6px 0 18px">Challenges</h1>' +
+  return '<div class="sect"><div class="k">' + esc(chLine()) + '</div><h1 style="margin:6px 0 18px">Challenges</h1>' + bountyHtml(0).replace('<div class="sect">', '<div style="margin-bottom:22px">') +
     '<h3>Αυτή την εβδομάδα</h3>' + (D.weekly.length ? '<div class="chs">' + D.weekly.map((c, i) => chCard(c, meCard && meCard.done[c.id], i)).join('') + '</div>' : '<div class="glass empty">Ανακοινώνονται τη Δευτέρα.</div>') + '</div>' +
     '<div class="sect"><h3>Πάντα ενεργά</h3><div class="glass">' + D.always.map(c => '<div class="mini"><span class="em">' + c.emoji + '</span><div><b>' + esc(c.title) + '</b><div class="sm muted">' + esc(c.desc) + '</div></div><span class="pts">+' + c.pts + '</span></div>').join('') + '</div></div>' +
     '<div class="sect">' + goalCard() + '</div>' +
-    '<p class="muted sm">Τα challenges με ⚡ μετράνε μόνα τους μετά το check-in. Τα υπόλοιπα επιβεβαιώνονται στον πάγκο: δείξε την οθόνη ή το replay σου και πες το nickname σου.</p>';
+    '<p class="muted sm">Όλα μετράνε μόνα τους μετά το check-in. Μόνο τα τουρνουά τα περνάει ο πάγκος.</p>';
 }
 
 function vHof() {
@@ -493,7 +1781,7 @@ function bindCi() {
     e.preventDefault();
     const n = new FormData(f).get('nick').trim(); if (!n) return;
     $('#cgo').disabled = true; $('#cmsg').className = 'msg'; $('#cmsg').textContent = '…';
-    api('checkIn', n, CI.code).then(r => { CI.res = r; if (r && r.ok) { ls.set('sp_me', r.nick); me = r.nick; meCard = null; loadMe(r.nick).then(() => { view = 'ci'; render(); }); } render(); })
+    api('checkIn', n, CI.code, devId()).then(r => { CI.res = r; if (r && r.ok) { ls.set('sp_me', r.nick); me = r.nick; meCard = null; loadMe(r.nick).then(() => { view = 'ci'; render(); }); } render(); })
       .catch(() => { $('#cgo').disabled = false; $('#cmsg').className = 'msg err'; $('#cmsg').textContent = 'Δεν έγινε. Δοκίμασε ξανά.'; });
   };
 }
@@ -525,26 +1813,38 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('o
 
 /* ======================= TV MODE ======================= */
 let slide = 0, slideTimer = null, TVK = (location.search.match(/[?&]k=([0-9a-zA-Z]+)/) || [])[1] || '', TVC = null;
-function qrImg(data, size) { return '<img alt="" src="https://api.qrserver.com/v1/create-qr-code/?size=' + (size || 300) + 'x' + (size || 300) + '&margin=0&data=' + encodeURIComponent(data) + '">'; }
+function devId() {
+  let d = ls.get('sp_dev');
+  if (!d || !/^[0-9a-f]{24}$/.test(d)) { const a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a); d = Array.from(a, b => ('0' + b.toString(16)).slice(-2)).join(''); ls.set('sp_dev', d); }
+  return d;
+}
+function qrImg(data, size) { return window.qrSvg ? window.qrSvg(data).replace('<svg ', '<svg class="qr" ') : '<img alt="" src="https://api.qrserver.com/v1/create-qr-code/?size=' + (size || 300) + 'x' + (size || 300) + '&margin=0&data=' + encodeURIComponent(data) + '">'; }
 function tvCodeLoop() {
   if (!TVK) return;
   api('getTvCode', TVK).then(d => { if (d && d.code && d.code !== TVC) { TVC = d.code; tvRender(); } }).catch(() => {});
 }
 const NSLIDES = 4;
+function tickHtml() {
+  const f = (D.feed || []).slice(0, 10);
+  const items = f.length ? f.map(e => '<span class="it">' + e.em + ' <b>' + esc(e.nick) + '</b> ' + esc(e.txt) + (e.pts ? '<span class="p">+' + e.pts + '</span>' : '') + '</span>')
+    : ['<span class="it">🎮 Κάνε <b>check-in</b> και εμφανίσου εδώ!</span>'].concat(D.bounty ? ['<span class="it">🎯 Bounty ημέρας: <b>' + esc(D.bounty.title) + '</b><span class="p">+' + D.bounty.pts + '</span></span>'] : []);
+  const row = items.join('');
+  return '<div class="glass tick"><span class="lbl"><span class="live"></span>Live</span><div class="mq"><div class="tr" style="--dur:' + Math.max(25, items.length * 7) + 's">' + row + row + '</div></div></div>';
+}
 function tvRender() {
   const s = D.season, top = D.lb.slice(0, 10);
-  const lbHtml = top.length ? top.map((p, i) => '<div class="glass tvr' + (i < 3 ? ' top' : '') + '"><span class="rk">' + (medal(i) || p.rank) + '</span>' + av(p.nick) + '<span class="nm">' + esc(p.nick) + '</span>' + tierBadge(p.tier) + '<span class="xp">' + nf(p.xp) + '</span></div>').join('') : '<div class="glass tvr">Γίνε ο πρώτος στο leaderboard! 🔥</div>';
+  const lbHtml = top.length ? top.map((p, i) => '<div class="glass tvr' + (i < 3 ? ' top' : '') + '"><span class="rk">' + (medal(i) || p.rank) + '</span>' + av(p.nick) + '<span class="nm">' + esc(p.nick) + stk(p.streak) + '</span>' + tierBadge(p.tier) + '<span class="xp">' + nf(p.xp) + '</span></div>').join('') : '<div class="glass tvr">Γίνε ο πρώτος στο leaderboard! 🔥</div>';
   const g = D.goal;
   const goalHtml = g ? '<div class="glass red tvgoal"><div class="k" style="font-size:1.6vw">🌍 Community Goal · ' + esc(daysLeft(g.to)) + '</div><div class="t">' + esc(g.title) + '</div><div class="n">' + nf(g.progress) + ' <span>/ ' + nf(g.target) + ' · ' + g.pct + '%</span></div><div class="prog"><i style="width:' + g.pct + '%"></i></div><div class="rw">🎁 Αν το πιάσουμε: <b class="redt">' + esc(g.reward) + '</b></div></div>' : '';
-  const chHtml = D.weekly.concat(D.always.filter(c => c.id === 'A_FRIEND' || c.id === 'A_VISIT')).slice(0, 6).map(c => '<div class="glass tvc"><span class="em">' + c.emoji + '</span><div><div class="tt">' + esc(c.title) + '</div><div class="d">' + esc(c.desc) + '</div></div><span class="pts">+' + c.pts + '</span></div>').join('');
+  const chHtml = (D.bounty ? '<div class="glass tvc tvbounty"><span class="em">' + D.bounty.emoji + '</span><div><div class="tt">🎯 Bounty: ' + esc(D.bounty.title) + '</div><div class="d">' + esc(D.bounty.desc) + '</div></div><span class="pts">+' + D.bounty.pts + '</span></div>' : '') + D.weekly.concat(D.always.filter(c => c.id === 'A_FRIEND' || c.id === 'A_VISIT')).slice(0, 6).map(c => '<div class="glass tvc"><span class="em">' + c.emoji + '</span><div><div class="tt">' + esc(c.title) + '</div><div class="d">' + esc(c.desc) + '</div></div><span class="pts">+' + c.pts + '</span></div>').join('');
   const last = D.tiers.length ? D.tiers[D.tiers.length - 1].n : 0;
   const tiersHtml = D.tiers.map(t => '<div class="glass tvtier' + (t.n === last ? ' legend' : '') + '"><span class="em">' + t.emoji + '</span><span class="n">TIER ' + t.n + '</span><span class="rw">' + esc(t.reward) + '</span><span class="xp">' + nf(t.pts) + ' XP</span></div>').join('');
-  const ciUrl = TVC ? location.origin + location.pathname + '?c=' + TVC : '';
-  const qr = (ciUrl ? '<div class="qrb ci">' + qrImg(ciUrl) + '<span>CHECK-IN</span></div>' : '') + (D.discord ? '<div class="qrb">' + qrImg(D.discord, 240) + '<span>DISCORD</span></div>' : '');
+  const joinUrl = location.origin + location.pathname + '?join';
+  const qr = '<div class="qrb ci">' + qrImg(joinUrl) + '<span>ΓΡΑΨΟΥ</span></div>' + (D.discord ? '<div class="qrb">' + qrImg(D.discord, 240) + '<span>DISCORD</span></div>' : '');
   const p = cdParts(s.status === 'pre' ? s.start : s.end);
   const preHtml = '<div class="glass red tvpre"><div class="k" style="font-size:1.6vw">🚀 Season Pass · ' + esc(weekLine()) + '</div><div class="t">Ξεκινάμε ' + esc(new Date(s.start).toLocaleDateString('el-GR', { day: 'numeric', month: 'long' })) + '</div>' +
     '<div class="cd"><div><b>' + p[0] + '</b><span>μέρες</span></div><div><b>' + String(p[1]).padStart(2, '0') + '</b><span>ώρες</span></div><div><b>' + String(p[2]).padStart(2, '0') + '</b><span>λεπτά</span></div></div>' +
-    '<div class="steps"><div><b class="n">1</b>Πες το nickname σου στον πάγκο</div><div><b class="n">2</b>Κάνε challenges</div><div><b class="n">3</b>Μάζεψε XP → πάρε δώρα 🎁</div></div></div>';
+    '<div class="steps"><div><b class="n">1</b>Γράψου στο site</div><div><b class="n">2</b>Σκάναρε το QR στο PC σου</div><div><b class="n">3</b>Μάζεψε XP → πάρε δώρα 🎁</div></div></div>';
   const slides = [
     s.status === 'pre' ? preHtml : '<div class="tvt">🏆 Leaderboard · ' + esc(s.name) + '</div><div class="tvlb">' + lbHtml + '</div>',
     goalHtml || '<div class="tvt">🌍 Community Goal</div>',
@@ -552,8 +1852,8 @@ function tvRender() {
     '<div class="tvt">🎁 Τα δώρα του μήνα</div><div class="tvtiers">' + tiersHtml + '</div>'
   ];
   $('#app').innerHTML = '<div class="tvw"><div class="tvh"><span class="logo" style="background-image:url(' + LOGO + ')"></span><span class="sn">Season Pass</span><span class="wk">' + esc(weekLine()).replace(/(σε \d+ μέρες|σήμερα|αύριο)$/, '<b>$1</b>') + '</span></div>' +
-    '<div class="slides">' + slides.map((h, i) => '<div class="slide' + (i === slide % NSLIDES ? ' on' : '') + '">' + h + '</div>').join('') + '</div>' +
-    '<div class="glass red tvf"><div class="cta">' + (ciUrl ? 'Σκάναρε για <b>check-in</b> → μάζεψε <b>XP</b> → πάρε <b>δώρα</b> 🎁<div class="muted" style="font-size:1.3vw;margin-top:.6vh;text-transform:none">Πρώτη φορά; Σκάναρε και πάτα «Γράψου». Ο κωδικός αλλάζει κάθε 5 λεπτά.</div>' : 'Γράψου στο <b>Season Pass</b> → μάζεψε <b>XP</b> → πάρε <b>δώρα</b> 🎁' + (D.discord ? '<div class="muted" style="font-size:1.3vw;margin-top:.6vh;text-transform:none">Σκάναρε για το Discord μας →</div>' : '')) + '</div>' + qr + '</div>' +
+    tickHtml() + '<div class="slides">' + slides.map((h, i) => '<div class="slide' + (i === slide % NSLIDES ? ' on' : '') + '">' + h + '</div>').join('') + '</div>' +
+    '<div class="glass red tvf"><div class="cta">Κάτσε σε <b>PC</b> → σκάναρε το <b>QR</b> της οθόνης → μάζεψε <b>XP</b> 🎁<div class="muted" style="font-size:1.3vw;margin-top:.6vh;text-transform:none">Πρώτη φορά; Σκάναρε το QR εδώ δίπλα και γράψου σε 1 λεπτό.</div></div>'  + qr + '</div>' +
     '<div class="dots">' + slides.map((_, i) => '<i class="' + (i === slide % NSLIDES ? 'on' : '') + '"></i>').join('') + '</div></div><div class="tvfoot">Powered by LASPAS</div>';
 }
 function tvNext(d) { slide = (slide + (d || 1) + NSLIDES) % NSLIDES; tvRender(); clearTimeout(slideTimer); slideTimer = setTimeout(() => tvNext(1), 14000); }
@@ -562,10 +1862,28 @@ function tvNext(d) { slide = (slide + (d || 1) + NSLIDES) % NSLIDES; tvRender();
 function load() {
   return api('getPublicData').then(d => { D = d; }).catch(e => { if (!D) $('#app').innerHTML = '<div class="glass empty" style="margin:40px">Δεν φορτώθηκαν τα δεδομένα. Δοκίμασε ανανέωση.</div>'; throw e; });
 }
-if (TV) {
+if (PC) {
+  document.body.classList.add('pc');
+  try { history.replaceState(null, '', location.pathname + '?pc'); } catch (e) {} // κρύβει το κλειδί από τη γραμμή διευθύνσεων
+  let PCN = 0;
+  const pcCode = () => api('getTvCode', TVK).then(d => { if (d && d.code) { TVC = d.code; PCN = d.next || 0; } else TVC = 'ERR'; pcRender(); }).catch(() => pcRender());
+  const pcRender = () => {
+    const url = TVC && TVC !== 'ERR' ? location.origin + location.pathname + '?c=' + TVC : '';
+    const left = Math.max(0, Math.round((PCN - Date.now()) / 1000));
+    const b = D && D.bounty;
+    $('#app').innerHTML = '<div class="pcw"><div class="glass red pcc rise"><span class="logo" style="background-image:url(' + LOGO + ')"></span><div class="k" style="margin-top:14px">Season Pass · Check-in</div>' +
+      (TVC === 'ERR' ? '<p class="redt">Λάθος link. Ζήτα από τον υπεύθυνο το link του PC.</p>' : url ? '<div class="pcqr">' + qrImg(url, 320) + '</div><div class="pccode">' + TVC + '</div><div class="sm muted">Νέος κωδικός σε <b id="pcl">' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + '</b></div>' : '<div class="spin"></div>') +
+      '<h2 style="margin:18px 0 6px">Σκάναρε με το κινητό σου</h2><p class="muted" style="margin:0">+10 XP για την επίσκεψη · μετά μετράνε μόνα τους τα ματς σου 🎮</p>' +
+      (b ? '<div class="pcb"><span class="em">' + b.emoji + '</span><div><div class="k" style="color:#ff8a7a">🎯 Bounty ημέρας</div><b>' + esc(b.title) + '</b> <span class="redt" style="font-weight:800">+' + b.pts + '</span><div class="sm muted">' + esc(b.desc) + '</div></div></div>' : '') +
+      '<p class="sm muted" style="margin-top:16px">Δεν έχεις λογαριασμό; Σκάναρε και πάτα «Γράψου».</p></div><div class="tvfoot" style="position:static;margin-top:14px">Powered by LASPAS</div></div>';
+  };
+  load().catch(() => {}).then(pcCode);
+  setInterval(pcCode, 20000);
+  setInterval(() => { const el = document.getElementById('pcl'); if (!el || !PCN) return; const l = Math.max(0, Math.round((PCN - Date.now()) / 1000)); el.textContent = Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'); if (l === 0) pcCode(); }, 1000);
+  setInterval(() => load().catch(() => {}), 300000);
+} else if (TV) {
   document.body.classList.add('tv');
-  load().then(() => { tvRender(); slideTimer = setTimeout(() => tvNext(1), 14000); tvCodeLoop(); });
-  setInterval(tvCodeLoop, 30000);
+  load().then(() => { tvRender(); slideTimer = setTimeout(() => tvNext(1), 14000); });
   setInterval(() => load().then(tvRender).catch(() => {}), 60000);
   document.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') tvNext(1); if (e.key === 'ArrowLeft') tvNext(-1); });
 } else {
