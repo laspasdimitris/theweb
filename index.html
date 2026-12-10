@@ -1781,7 +1781,7 @@ function api(fn, ...a) {
     if (fn === 'saveBadge') return post({ api: 'badge', tok: a[0], badge: a[1] });
     if (fn === 'getMyStats') return post({ api: 'me', tok: a[0] }).then(d => { if (d && d.error) throw new Error(d.error); return d; });
     if (fn === 'registerPlayer') return fetch(U, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ api: 'register' }, a[0])) }).then(j);
-    const q = fn === 'getPublicData' ? '?api=public' : fn === 'getPlayersList' ? '?api=players' : fn === 'checkIn' ? '?api=checkin&nick=' + E(a[0] || '') + '&code=' + E(a[1] || '') + '&d=' + E(a[2] || '') : fn === 'getTvCode' ? '?api=tv&k=' + E(a[0] || '') : '?api=player&nick=' + E(a[0] || '');
+    const q = fn === 'getPublicData' ? '?api=public' : fn === 'getPlayersList' ? '?api=players' : fn === 'getTvCode' ? '?api=tv&k=' + E(a[0] || '') : '?api=player&nick=' + E(a[0] || '');
     return fetch(U + q).then(j).then(d => { if (d && d.error && fn !== 'getTvCode') throw new Error(d.error); return fn === 'getPlayerCard' && d && d.notFound ? null : d; });
   }
   if (!(window.google && google.script)) return new Promise((res, rej) => { try { if (!window.DEMO_API) throw new Error('not connected'); res(window.DEMO_API[fn](...a)); } catch (e) { rej(e); } });
