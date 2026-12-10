@@ -82,8 +82,13 @@ CREATE TABLE IF NOT EXISTS challenges (
   auto INTEGER NOT NULL DEFAULT 0, api TEXT DEFAULT '',
   week_from TEXT DEFAULT '', week_to TEXT DEFAULT '',  -- YYYY-MM-DD (Δευτέρες), κενό = πάντα
   goal INTEGER NOT NULL DEFAULT 1,                     -- μετράει στο community goal
-  rule TEXT DEFAULT ''                                 -- JSON κανόνας για αυτόματο έλεγχο (βλ. ODIGOS.md)
+  rule TEXT DEFAULT '',                                -- κανόνας: "ANY WIN 3", "CHECKIN 6-15", "STREAK 5" (βλ. worker.js)
+  slot INTEGER NOT NULL DEFAULT 0,                     -- weekly: Εβδ. 1..5 του μήνα (κυκλικά)
+  lim INTEGER NOT NULL DEFAULT 1,                      -- όριο (0 = χωρίς όριο)
+  per TEXT NOT NULL DEFAULT 'ΕΒΔΟΜΑΔΑ',                -- ΗΜΕΡΑ / ΕΒΔΟΜΑΔΑ / ΣΕΖΟΝ (μήνας)
+  visits INTEGER NOT NULL DEFAULT 0                    -- check-in Ν διαφορετικές μέρες την εβδομάδα
 );
+-- Τα challenges του Sheet τα γράφει μόνος του ο Worker στην πρώτη εκκίνηση (SEED_CH στο worker.js)
 
 CREATE TABLE IF NOT EXISTS goals (
   id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, target INTEGER NOT NULL,
@@ -107,6 +112,15 @@ CREATE TABLE IF NOT EXISTS game_stats (
   wins INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0, matches INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (nick, month, g)
 );
+
+-- Μετρήσεις από τα API των παιχνιδιών, μία γραμμή ανά μέρα/παίκτη/παιχνίδι
+CREATE TABLE IF NOT EXISTS api_rows (
+  day TEXT NOT NULL, nick TEXT NOT NULL, g TEXT NOT NULL, from_ts INTEGER NOT NULL DEFAULT 0,
+  matches INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0,
+  base TEXT DEFAULT '{}', seen TEXT DEFAULT '[]', checked INTEGER NOT NULL DEFAULT 0, err TEXT DEFAULT '',
+  PRIMARY KEY (day, nick, g)
+);
+CREATE TABLE IF NOT EXISTS idcache (k TEXT PRIMARY KEY, v TEXT);
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY, value TEXT

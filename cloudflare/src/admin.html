@@ -141,8 +141,17 @@ function vSet() {
       '<p>' + (D.hasStaff ? '<span class="ok">● Ενεργός</span>' : '<span class="muted">● Δεν έχει οριστεί</span>') + '</p>' +
       '<form id="sk" class="row"><input id="skv" type="text" placeholder="νέος κωδικός (4+)" autocomplete="off" style="flex:1"><button class="btn red sm">Αποθήκευση</button>' + (D.hasStaff ? '<button type="button" class="btn sm" id="skoff">Απενεργοποίηση</button>' : '') + '</form></div>' +
     '<div class="card"><h3>💾 Backup</h3><p class="muted" style="margin-top:-4px">Όλα τα δεδομένα σε ένα αρχείο (χωρίς PIN). Καλό μία φορά την εβδομάδα.</p><button class="btn red" id="exp">Λήψη backup</button></div>' +
+    gamesCard() +
     '<div class="card full"><details><summary>Για προχωρημένους: tiers, challenges, ρυθμίσεις (JSON)</summary><p class="muted">kind: weekly / always / bounty. Αποθηκεύεται μόνο ό,τι υπάρχει στο JSON.</p><textarea id="cfg">' + esc(JSON.stringify(cfg, null, 2)) + '</textarea><div class="row" style="margin-top:8px"><button class="btn red" id="savecfg">Αποθήκευση JSON</button></div></details></div>' +
     '</div>';
+}
+function gamesCard() {
+  const G = D.games || { keys: {}, recent: [] }, names = { LOL: 'LoL (RIOT_KEY)', CS2: 'CS2 (STEAM_KEY)', PUBG: 'PUBG (PUBG_KEY)' };
+  const keys = Object.keys(names).map(g => '<span class="pill" style="margin:2px">' + (G.keys[g] ? '✅ ' : '⬜ ') + names[g] + '</span>').join(' ');
+  const rows = (G.recent || []).slice(0, 8).map(r => '<tr><td>' + esc(r.nick) + '</td><td>' + esc(r.g) + '</td><td>' + r.matches + ' / ' + r.wins + ' / ' + r.kills + '</td><td class="muted">' + (r.err ? '⚠️ ' + esc(r.err) : new Date(r.checked).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' })) + '</td></tr>').join('');
+  return '<div class="card full"><h3>🎮 Αυτόματα από τα παιχνίδια</h3><p class="muted" style="margin-top:-4px">Κάθε 15 λεπτά ελέγχονται όσοι έκαναν check-in και δίνονται μόνα τους τα challenges νικών/kills/ματς.</p><div>' + keys + '</div>' +
+    (rows ? '<table style="margin-top:10px"><tr><th>Παίκτης</th><th>Παιχνίδι</th><th>Ματς / Νίκες / Kills</th><th>Έλεγχος</th></tr>' + rows + '</table>' : '<p class="muted">Δεν έχει γίνει ακόμα έλεγχος.</p>') +
+    '<div class="row" style="margin-top:10px"><button class="btn sm" id="pollnow">Έλεγχος τώρα</button></div></div>';
 }
 async function award(nick, tour) {
   const pts = prompt(tour ? 'Πόντοι τουρνουά για ' + nick + ';' : 'Πόσα XP για ' + nick + '; (αρνητικό για αφαίρεση)'); if (!pts) return;
@@ -176,6 +185,7 @@ function bind() {
     await act('config', { goals: [goal] }, 'Goal αποθηκεύτηκε');
   };
   const sc = $('#savecfg'); if (sc) sc.onclick = async () => { let o; try { o = JSON.parse($('#cfg').value); } catch (e) { return toast('⚠️ Λάθος JSON: ' + e.message); } await act('config', o, 'Αποθηκεύτηκε'); };
+  const pn = $('#pollnow'); if (pn) pn.onclick = async () => { try { const d = await api('pollnow'); toast(d.r.msg || ('🎮 ' + d.r.checked + ' έλεγχοι, ' + d.r.awarded + ' challenges')); await reload(); } catch (e) { toast('⚠️ ' + e.message); } };
   const ex = $('#exp'); if (ex) ex.onclick = async () => { try { const d = await api('export'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = 'season-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); } catch (e) { toast('⚠️ ' + e.message); } };
 }
 KEY ? reload().catch(() => login()) : login();

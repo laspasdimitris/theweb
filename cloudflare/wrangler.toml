@@ -11,9 +11,9 @@ binding = "DB"
 database_name = "theweb-season"
 database_id = "c85d3968-66db-4008-a27f-a07d45234e05"
 
-# Κάθε ώρα: κλείσιμο μήνα στο Hall of Fame (και αργότερα αυτόματα challenges)
+# Κάθε 15 λεπτά: έλεγχος παιχνιδιών (LoL/PUBG/CS2) για τα challenges + κλείσιμο μήνα στο Hall of Fame
 [triggers]
-crons = ["5 * * * *"]
+crons = ["*/15 * * * *"]
 
 [observability]
 enabled = true
