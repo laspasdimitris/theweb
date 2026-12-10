@@ -87,7 +87,22 @@ function vPc() {
     D.pcs.map(p => '<tr><td>' + esc(p.name || '–') + '</td><td><code style="word-break:break-all">' + esc(base + p.k) + '</code></td></tr>').join('') + '</table>' +
     '<form id="npc" class="row" style="margin-top:12px"><input id="pcn" placeholder="π.χ. PC 07"><button class="btn red">Νέο PC</button></form></div>';
 }
+function dIn(ts) { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function goalForm() {
+  const g = D.goals[D.goals.length - 1] || { title: '', target: 200, reward: '', from_ts: Date.now(), to_ts: Date.now(), progress: 0 };
+  return '<div class="card"><h3 style="margin-top:0">🌍 Community Goal</h3><form id="gform" class="row" style="align-items:flex-end">' +
+    '<label style="flex:2;min-width:220px">Τίτλος<br><input name="title" value="' + esc(g.title) + '" style="width:100%"></label>' +
+    '<label>Στόχος (challenges)<br><input name="target" type="number" min="1" value="' + g.target + '" style="width:120px"></label>' +
+    '<label>Από<br><input name="from" type="date" value="' + dIn(g.from_ts) + '"></label>' +
+    '<label>Έως (μαζί)<br><input name="to" type="date" value="' + dIn(g.to_ts) + '"></label>' +
+    '<label style="flex:3;min-width:260px">Δώρο<br><input name="reward" value="' + esc(g.reward) + '" style="width:100%"></label>' +
+    '<label class="muted"><input name="reset" type="checkbox" checked> μηδένισε την πρόοδο (τώρα: ' + g.progress + ')</label>' +
+    '<button class="btn red">Αποθήκευση goal</button></form></div>';
+}
 function vCfg() {
+  return goalForm() + vCfgJson();
+}
+function vCfgJson() {
   const cfg = { tiers: D.tiers, challenges: D.challenges.map(c => Object.assign({}, c, { desc: c.descr, descr: undefined })), goals: D.goals, settings: D.settings };
   return '<div class="card"><p class="muted">Tiers, challenges (kind: weekly / always / bounty), community goal και ρυθμίσεις. Ημερομηνίες goal σε ms. Αποθηκεύεται μόνο ό,τι υπάρχει στο JSON.</p><textarea id="cfg">' + esc(JSON.stringify(cfg, null, 2)) + '</textarea><div class="row" style="margin-top:8px"><button class="btn red" id="savecfg">Αποθήκευση</button></div></div>';
 }
@@ -109,6 +124,14 @@ function bind() {
     }
   });
   const npc = $('#npc'); if (npc) npc.onsubmit = async e => { e.preventDefault(); await act('newpc', { name: $('#pcn').value }, 'Νέο PC'); };
+  const gf = $('#gform'); if (gf) gf.onsubmit = async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(gf).entries()), d = x => x.split('-').map(Number);
+    const [y1, m1, d1] = d(f.from), [y2, m2, d2] = d(f.to), old = D.goals[D.goals.length - 1];
+    const goal = { title: f.title.trim(), target: Number(f.target), reward: f.reward.trim(), from_ts: new Date(y1, m1 - 1, d1).getTime(), to_ts: new Date(y2, m2 - 1, d2 + 1).getTime() - 1, progress: f.reset || !old ? 0 : old.progress };
+    if (!goal.title || !goal.target || goal.to_ts <= goal.from_ts) return toast('⚠️ Συμπλήρωσε τίτλο, στόχο και σωστές ημερομηνίες');
+    await act('config', { goals: [goal] }, 'Goal αποθηκεύτηκε');
+  };
   const sc = $('#savecfg'); if (sc) sc.onclick = async () => { let o; try { o = JSON.parse($('#cfg').value); } catch (e) { return toast('⚠️ Λάθος JSON: ' + e.message); } await act('config', o, 'Αποθηκεύτηκε'); };
   const ex = $('#exp'); if (ex) ex.onclick = async () => { try { const d = await api('export'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = 'season-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); } catch (e) { toast('⚠️ ' + e.message); } };
 }
