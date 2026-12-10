@@ -1,0 +1,5 @@
+# Αρχεία που ΔΕΝ ανεβαίνουν στο Apps Script με clasp push
+**/*.md
+**/.DS_Store
+**/node_modules/**
+**/.clasprc.json
