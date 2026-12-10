@@ -12,3 +12,6 @@ Powered by LASPAS
 ## Backend σε Cloudflare (υπό δοκιμή)
 
 Ο φάκελος `cloudflare/` έχει νέο backend (Workers + D1, δωρεάν πλάνο) με το ίδιο API. Οδηγίες: [cloudflare/ODIGOS.md](cloudflare/ODIGOS.md).
+
+## Παλιό backend (Google Apps Script)
+Backup του κώδικα Apps Script στο [`apps-script/`](apps-script/). Οδηγός pull/push με clasp: [apps-script/README.md](apps-script/README.md).

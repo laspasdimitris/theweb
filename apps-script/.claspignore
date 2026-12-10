@@ -1,0 +1,6 @@
+# Τι ΔΕΝ ανεβαίνει στο Apps Script με clasp push
+**/**
+!src/**
+!appsscript.json
+!src/appsscript.json
+src/**/*.md

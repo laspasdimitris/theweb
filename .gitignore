@@ -1,0 +1,5 @@
+# clasp: προσωπικά credentials Google — ΠΟΤΕ στο repo
+.clasprc.json
+**/.clasprc.json
+node_modules/
+.DS_Store
