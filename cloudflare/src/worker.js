@@ -370,8 +370,18 @@ async function hTv(env, k) {
 }
 
 /* ---------------- admin (πάγκος) ---------------- */
+// Δύο επίπεδα: ιδιοκτήτης (ADMIN_KEY, όλα) και προσωπικό (κωδικός από τις Ρυθμίσεις: μόνο εγκρίσεις και δώρα)
+const STAFF_OPS = ['list', 'approve', 'reject', 'claim', 'unclaim'];
+async function adminRole(env, key) {
+  if (!key || typeof key !== 'string') return null;
+  if (env.ADMIN_KEY && key === env.ADMIN_KEY) return 'owner';
+  const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'staff_key_hash'").first();
+  return r && r.value && r.value === await sha256('staff:' + key) ? 'staff' : null;
+}
 async function hAdmin(env, b) {
-  if (!env.ADMIN_KEY || b.key !== env.ADMIN_KEY) return { ok: false, msg: 'Λάθος κωδικός πάγκου.' };
+  const role = await adminRole(env, b.key);
+  if (!role) return { ok: false, msg: 'Λάθος κωδικός.' };
+  if (role !== 'owner' && STAFF_OPS.indexOf(b.op) < 0) return { ok: false, msg: 'Μόνο ο υπεύθυνος μπορεί να το κάνει αυτό.' };
   const db = env.DB, c = clock(Date.now()), op = b.op;
   const P = async () => { const p = await playerByNick(db, b.nick); if (!p) throw new Error('Δεν βρέθηκε ο ' + b.nick); return p; };
   const done = (o) => { bust(); return Object.assign({ ok: true }, o || {}); };
@@ -390,8 +400,10 @@ async function hAdmin(env, b) {
     const x = {}; for (const r of xm.results) x[r.nick] = r.xp;
     const cls = {}; for (const r of cl.results) (cls[r.nick] = cls[r.nick] || []).push(r.code);
     const players = pl.results.map(p => Object.assign(p, { xp: x[p.nick] || 0, tier: tierOf(tiers.results, x[p.nick] || 0), claimed: cls[p.nick] || [] }));
-    const settings = {}; for (const r of S.results) settings[r.key] = r.value;
-    return { ok: true, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, pcs: pcs.results, settings };
+    const settings = {}; for (const r of S.results) if (r.key !== 'staff_key_hash') settings[r.key] = r.value;
+    const hasStaff = S.results.some(r => r.key === 'staff_key_hash' && r.value);
+    if (role !== 'owner') return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results };
+    return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, pcs: pcs.results, settings, hasStaff };
   }
   if (op === 'approve') { const p = await P(); await db.prepare("UPDATE players SET status = 'approved' WHERE nick = ?").bind(p.nick).run(); return done(); }
   if (op === 'ban') { const p = await P(); await db.batch([db.prepare("UPDATE players SET status = 'banned' WHERE nick = ?").bind(p.nick), db.prepare('DELETE FROM sessions WHERE nick = ?').bind(p.nick)]); return done(); }
@@ -422,11 +434,19 @@ async function hAdmin(env, b) {
     }
     if (Array.isArray(b.goals)) { st.push(db.prepare('DELETE FROM goals')); for (const g of b.goals) st.push(db.prepare('INSERT INTO goals (title, target, reward, from_ts, to_ts, progress) VALUES (?,?,?,?,?,?)').bind(String(g.title), Number(g.target), String(g.reward || ''), Number(g.from_ts), Number(g.to_ts), Number(g.progress || 0))); }
     if (Array.isArray(b.pcs)) { st.push(db.prepare('DELETE FROM pcs')); for (const x of b.pcs) st.push(db.prepare('INSERT INTO pcs (k, name) VALUES (?,?)').bind(String(x.k), String(x.name || ''))); }
-    if (b.settings && typeof b.settings === 'object') for (const k of Object.keys(b.settings)) st.push(db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, String(b.settings[k])));
+    if (b.settings && typeof b.settings === 'object') for (const k of Object.keys(b.settings)) if (k !== 'staff_key_hash') st.push(db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, String(b.settings[k])));
     if (!st.length) return { ok: false, msg: 'Τίποτα για αποθήκευση.' };
     await db.batch(st);
     return done();
   }
+  if (op === 'staffkey') {
+    const k = String(b.staff_key || '').trim();
+    if (k && k.length < 4) return { ok: false, msg: 'Τουλάχιστον 4 χαρακτήρες.' };
+    if (k && k === env.ADMIN_KEY) return { ok: false, msg: 'Βάλε διαφορετικό κωδικό από τον δικό σου.' };
+    await db.prepare("INSERT INTO settings (key, value) VALUES ('staff_key_hash', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(k ? await sha256('staff:' + k) : '').run();
+    return done();
+  }
+  if (op === 'delpc') { await db.prepare('DELETE FROM pcs WHERE k = ?').bind(String(b.k || '')).run(); return done(); }
   if (op === 'newpc') {
     const k = randHex(6);
     await db.prepare('INSERT INTO pcs (k, name) VALUES (?,?)').bind(k, clean(b.name, 40)).run();
@@ -435,6 +455,7 @@ async function hAdmin(env, b) {
   if (op === 'export') {
     const out = {};
     for (const t of ['players', 'events', 'claims', 'tiers', 'challenges', 'goals', 'pcs', 'hof', 'game_stats', 'settings']) out[t] = (await db.prepare('SELECT * FROM ' + t).all()).results;
+    out.settings = out.settings.filter(r => r.key !== 'staff_key_hash');
     for (const p of out.players) { delete p.pin_hash; delete p.pin_salt; }
     return { ok: true, at: c.now, data: out };
   }

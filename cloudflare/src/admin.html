@@ -5,40 +5,77 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Πάγκος · Season Pass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Fira+Sans+Extra+Condensed:ital,wght@0,800;1,800;1,900&display=swap" rel="stylesheet">
 <style>
-  :root { --r: #E5453F; --bg: #0b0b0c; --c: #151517; --l: #2a2a2e; --m: #9a9aa0; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: #f2f2f2; }
-  header { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--l); position: sticky; top: 0; background: var(--bg); z-index: 2; flex-wrap: wrap; }
-  header b { color: var(--r); margin-right: auto; }
-  nav button, .btn { background: var(--c); color: #fff; border: 1px solid var(--l); border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer; }
-  nav button.on, .btn.red { background: var(--r); border-color: var(--r); }
-  .btn.sm { padding: 3px 8px; font-size: 13px; }
-  main { padding: 16px; max-width: 1100px; margin: 0 auto; }
-  .card { background: var(--c); border: 1px solid var(--l); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-  input, select, textarea { background: #0f0f11; color: #fff; border: 1px solid var(--l); border-radius: 8px; padding: 7px 10px; font: inherit; }
-  textarea { width: 100%; min-height: 260px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
-  table { width: 100%; border-collapse: collapse; }
-  td, th { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--l); vertical-align: middle; }
-  th { color: var(--m); font-weight: 600; font-size: 13px; }
-  .muted { color: var(--m); font-size: 13px; }
-  .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #222; font-size: 12px; }
-  .pend { background: #5a3b00; } .ban { background: #4a1010; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #222; border: 1px solid var(--l); padding: 10px 16px; border-radius: 10px; opacity: 0; transition: .2s; pointer-events: none; }
-  #toast.on { opacity: 1; }
-  .tiers button { margin: 1px; }
-  .tiers .got { background: #1f3d1f; border-color: #2f6b2f; }
+:root{--bg:#050505;--red:#D03732;--red2:#E5453F;--redd:#B52519;--tx:#f5f5f5;--mt:#a3a3a3;--dm:#6b6b6b;--grn:#3ad16a;
+--g1:rgba(255,255,255,.065);--gb:rgba(255,255,255,.09);--gb2:rgba(255,255,255,.14);
+--hd:"Fira Sans Extra Condensed","Roboto Condensed","Arial Narrow",Inter,sans-serif;--glow:0 0 22px rgba(229,69,63,.45)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px) 0 0/32px 100%,var(--bg);background-attachment:fixed;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:30;background:rgba(6,6,6,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--gb)}
+header:before{content:"";display:block;height:3px;background:linear-gradient(90deg,var(--redd),var(--red) 40%,var(--red2));box-shadow:var(--glow)}
+.hb{display:flex;align-items:center;gap:14px;padding:10px 18px;max-width:1150px;margin:0 auto;flex-wrap:wrap}
+.logo{width:104px;height:33px;background:url(https://laspasdimitris.github.io/theweb/logo.png) center/contain no-repeat;flex:none}
+.sub{font-family:var(--hd);font-style:italic;font-size:14px;font-weight:800;letter-spacing:2px;color:var(--mt);text-transform:uppercase;padding-left:14px;border-left:1px solid var(--gb2);margin-right:auto}
+.sub b{color:var(--red2)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;cursor:pointer;padding:8px 13px;color:var(--mt);font-family:var(--hd);font-style:italic;font-weight:800;font-size:15px;letter-spacing:.8px;text-transform:uppercase;border-radius:10px}
+nav button:hover{color:#fff;background:var(--g1)}
+nav button.on{color:#fff;background:var(--red);box-shadow:0 4px 20px rgba(208,55,50,.45)}
+main{padding:18px;max-width:1150px;margin:0 auto}
+.card{background:linear-gradient(180deg,rgba(28,28,31,.88),rgba(14,14,16,.9));border:1px solid var(--gb);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+h3{font-family:var(--hd);font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.5px;font-size:19px;display:flex;align-items:center;gap:10px;margin:0 0 12px}
+h3:before{content:"";width:4px;height:18px;background:var(--red);border-radius:2px;box-shadow:var(--glow);flex:none}
+.btn{background:var(--g1);border:1px solid var(--gb2);border-radius:10px;padding:8px 14px;cursor:pointer;font-family:var(--hd);font-style:italic;font-weight:800;letter-spacing:.6px;text-transform:uppercase;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:rgba(255,255,255,.3)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 4px 18px rgba(208,55,50,.35);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);padding-left:18px;padding-right:18px}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn.got{background:rgba(58,209,106,.15);border-color:rgba(58,209,106,.5);color:var(--grn)}
+input,select,textarea{background:rgba(0,0,0,.45);border:1px solid var(--gb2);border-radius:10px;padding:8px 11px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--red2)}
+select option{background:#111}
+textarea{width:100%;min-height:260px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+label{font-size:12px;color:var(--mt);display:block}
+label input{display:block;margin-top:3px;color:var(--tx);font-size:14px}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--gb);vertical-align:middle}
+th{color:var(--dm);font-family:var(--hd);font-style:italic;font-weight:800;font-size:13px;letter-spacing:1px;text-transform:uppercase}
+.muted{color:var(--mt);font-size:13px}
+.pill{display:inline-block;font-family:var(--hd);font-style:italic;font-size:12px;font-weight:800;letter-spacing:.6px;padding:2px 9px;border-radius:99px;background:var(--g1);border:1px solid var(--gb2);text-transform:uppercase}
+.pill.ban{background:rgba(229,69,63,.18);border-color:var(--red)}
+.tier{display:inline-block;min-width:32px;text-align:center;padding:1px 6px;border-radius:7px;font-family:var(--hd);font-weight:800;background:rgba(255,255,255,.08);border:1px solid var(--gb2)}
+.xp{font-family:var(--hd);font-style:italic;font-weight:900;font-size:20px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid .card{margin:0}
+.full{grid-column:1/-1}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.sub{display:none}td,th{padding:8px 3px}}
+.lk{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--gb)}
+.lk:last-child{border:0}
+.lk .n{min-width:70px;font-family:var(--hd);font-style:italic;font-weight:800;text-transform:uppercase}
+.lk code{flex:1;font-size:12px;color:var(--mt);word-break:break-all}
+details summary{cursor:pointer;color:var(--mt);font-family:var(--hd);font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.6px}
+.login{max-width:380px;margin:60px auto;text-align:center}
+.login .logo{margin:0 auto 14px;width:150px;height:48px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#161618;border:1px solid var(--gb2);padding:10px 18px;border-radius:12px;opacity:0;transition:.2s;pointer-events:none;z-index:50}
+#toast.on{opacity:1}
+.ok{color:var(--grn)}
 </style>
 </head>
 <body>
-<header><b>Πάγκος · Season Pass</b><nav id="nav"></nav></header>
+<header><div class="hb"><div class="logo"></div><div class="sub">Πάγκος · <b id="who">Season Pass</b></div><nav id="nav"></nav></div></header>
 <main id="app"></main>
 <div id="toast"></div>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SITE = 'https://laspasdimitris.github.io/theweb/';
 let KEY = localStorage.getItem('adm_key') || '', D = null, tab = 'pend', q = '';
+const own = () => D && D.role === 'owner';
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2500); }
 async function api(op, o) {
   const r = await fetch(location.origin + '/', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ api: 'admin', key: KEY, op }, o || {})) });
@@ -46,84 +83,90 @@ async function api(op, o) {
   if (!d.ok) throw new Error(d.msg || d.error || 'Σφάλμα');
   return d;
 }
-async function reload() { D = await api('list'); render(); }
+async function reload() { D = await api('list'); if (!own() && tab === 'set') tab = 'pend'; render(); }
 async function act(op, o, msg) { try { const r = await api(op, o); toast(msg || '✅ Έγινε'); await reload(); return r; } catch (e) { toast('⚠️ ' + e.message); } }
 
 function login() {
-  $('#nav').innerHTML = '';
-  $('#app').innerHTML = '<div class="card" style="max-width:360px;margin:40px auto"><h3>Κωδικός πάγκου</h3><form id="lf" class="row"><input id="k" type="password" placeholder="ADMIN_KEY" style="flex:1"><button class="btn red">Μπες</button></form></div>';
+  $('#nav').innerHTML = ''; $('#who').textContent = 'Season Pass';
+  $('#app').innerHTML = '<div class="card login"><div class="logo"></div><h3 style="justify-content:center">Κωδικός πάγκου</h3><form id="lf" class="row"><input id="k" type="password" placeholder="Κωδικός" style="flex:1" autofocus><button class="btn red">Μπες</button></form><p class="muted">Υπεύθυνος ή προσωπικό.</p></div>';
   $('#lf').onsubmit = async e => { e.preventDefault(); KEY = $('#k').value.trim(); try { await reload(); localStorage.setItem('adm_key', KEY); } catch (er) { toast('⚠️ ' + er.message); } };
 }
-const TABS = [['pend', 'Εγκρίσεις'], ['pl', 'Παίκτες'], ['pc', 'PC'], ['cfg', 'Ρυθμίσεις'], ['bk', 'Backup']];
 function render() {
   const np = D.players.filter(p => p.status === 'pending').length;
-  $('#nav').innerHTML = TABS.map(t => '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'pend' && np ? ' (' + np + ')' : '') + '</button>').join(' ') + ' <button id="out">Έξοδος</button>';
+  const tabs = [['pend', 'Εγκρίσεις' + (np ? ' (' + np + ')' : '')], ['pl', 'Παίκτες']];
+  if (own()) tabs.push(['set', 'Ρυθμίσεις']);
+  $('#who').textContent = own() ? 'Υπεύθυνος' : 'Προσωπικό';
+  $('#nav').innerHTML = tabs.map(t => '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '<button id="out">Έξοδος</button>';
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
-  $('#out').onclick = () => { localStorage.removeItem('adm_key'); KEY = ''; login(); };
-  $('#app').innerHTML = ({ pend: vPend, pl: vPl, pc: vPc, cfg: vCfg, bk: vBk })[tab]();
+  $('#out').onclick = () => { localStorage.removeItem('adm_key'); KEY = ''; D = null; login(); };
+  $('#app').innerHTML = ({ pend: vPend, pl: vPl, set: vSet })[tab]();
   bind();
 }
 function vPend() {
   const L = D.players.filter(p => p.status === 'pending');
-  if (!L.length) return '<div class="card muted">Καμία εκκρεμής εγγραφή.</div>';
-  return '<div class="card"><table><tr><th>Nickname</th><th>Λογαριασμοί</th><th>Φίλος</th><th>Ημ/νία</th><th></th></tr>' + L.map(p =>
-    '<tr><td><b>' + esc(p.nick) + '</b></td><td class="muted">' + [p.riot, p.steam, p.pubg].filter(Boolean).map(esc).join('<br>') + '</td><td>' + esc(p.ref) + '</td><td class="muted">' + new Date(p.created_at).toLocaleString('el-GR') + '</td>' +
-    '<td class="row"><button class="btn red sm" data-a="approve" data-n="' + esc(p.nick) + '">Έγκριση</button><button class="btn sm" data-a="reject" data-n="' + esc(p.nick) + '">Απόρριψη</button></td></tr>').join('') + '</table></div>';
+  if (!L.length) return '<div class="card"><h3>Εγκρίσεις</h3><p class="muted">Καμία εκκρεμής εγγραφή. 👌</p></div>';
+  return '<div class="card"><h3>Νέες εγγραφές</h3><table><tr><th>Nickname</th><th>Λογαριασμοί</th><th>Φίλος</th><th>Πότε</th><th></th></tr>' + L.map(p =>
+    '<tr><td><b>' + esc(p.nick) + '</b></td><td class="muted">' + [p.riot, p.steam, p.pubg].filter(Boolean).map(esc).join('<br>') + '</td><td>' + esc(p.ref) + '</td><td class="muted">' + new Date(p.created_at).toLocaleString('el-GR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</td>' +
+    '<td><div class="row"><button class="btn red sm" data-a="approve" data-n="' + esc(p.nick) + '">Έγκριση</button><button class="btn sm" data-a="reject" data-n="' + esc(p.nick) + '">Απόρριψη</button></div></td></tr>').join('') + '</table></div>';
 }
 function vPl() {
   const L = D.players.filter(p => p.status !== 'pending' && (!q || p.nick.toLowerCase().includes(q.toLowerCase())));
-  return '<div class="card row"><input id="q" placeholder="Αναζήτηση nickname…" value="' + esc(q) + '" style="flex:1"><span class="muted">' + esc(D.month) + ' · ' + L.length + ' παίκτες</span></div>' +
-    '<div class="card"><table><tr><th>Παίκτης</th><th>XP μήνα</th><th>Δώρα (πάτα για παράδοση)</th><th>Ενέργειες</th></tr>' + L.map(p => {
-      const tiers = D.tiers.filter(t => t.n <= p.tier).map(t => { const c = p.claimed.indexOf('TIER_' + t.n) >= 0; return '<button class="btn sm ' + (c ? 'got' : '') + '" data-a="' + (c ? 'unclaim' : 'claim') + '" data-n="' + esc(p.nick) + '" data-t="' + t.n + '" title="' + esc(t.reward) + '">' + t.emoji + ' T' + t.n + (c ? ' ✓' : '') + '</button>'; }).join('');
-      return '<tr><td>' + (p.badge && !/^px-/.test(p.badge) ? p.badge + ' ' : '') + '<b>' + esc(p.nick) + '</b> ' + (p.status === 'banned' ? '<span class="pill ban">αποκλεισμένος</span>' : '') + (p.games_open ? '<span class="pill">🔓 λογαριασμοί</span>' : '') + '<div class="muted">τελ. check-in: ' + esc(p.last_day || '–') + '</div></td>' +
-        '<td><b>' + p.xp + '</b> <span class="pill">T' + p.tier + '</span></td><td class="tiers">' + (tiers || '<span class="muted">–</span>') + '</td>' +
-        '<td class="row"><button class="btn sm" data-a="award" data-n="' + esc(p.nick) + '">+ XP</button><button class="btn sm" data-a="pin" data-n="' + esc(p.nick) + '">Νέο PIN</button><button class="btn sm" data-a="unlock" data-n="' + esc(p.nick) + '">Ξεκλείδωμα λογ.</button>' +
-        (p.status === 'banned' ? '<button class="btn sm" data-a="approve" data-n="' + esc(p.nick) + '">Επαναφορά</button>' : '<button class="btn sm" data-a="ban" data-n="' + esc(p.nick) + '">Αποκλεισμός</button>') + '</td></tr>';
+  return '<div class="card row"><input id="q" placeholder="🔍 Αναζήτηση nickname…" value="' + esc(q) + '" style="flex:1;min-width:180px"><span class="pill">' + esc(D.month) + '</span><span class="muted">' + L.length + ' παίκτες</span></div>' +
+    '<div class="card"><h3>Παίκτες</h3><p class="muted" style="margin-top:-6px">Πάτα ένα δώρο για να το σημειώσεις ως παραδομένο (✓). Ξαναπάτα για αναίρεση.</p><table><tr><th>Παίκτης</th><th>XP</th><th>Δώρα</th>' + (own() ? '<th></th>' : '') + '</tr>' + L.map(p => {
+      const tiers = D.tiers.filter(t => t.n <= p.tier).map(t => { const c = p.claimed.indexOf('TIER_' + t.n) >= 0; return '<button class="btn sm ' + (c ? 'got' : '') + '" data-a="' + (c ? 'unclaim' : 'claim') + '" data-n="' + esc(p.nick) + '" data-t="' + t.n + '" title="' + esc(t.reward) + '">' + t.emoji + ' T' + t.n + (c ? ' ✓' : '') + '</button>'; }).join(' ');
+      return '<tr><td>' + (p.badge && !/^px-/.test(p.badge) ? p.badge + ' ' : '') + '<b>' + esc(p.nick) + '</b> ' + (p.status === 'banned' ? '<span class="pill ban">αποκλεισμένος</span>' : '') + '<div class="muted">τελ. check-in: ' + esc(p.last_day || '–') + '</div></td>' +
+        '<td><span class="xp">' + p.xp + '</span> <span class="tier">T' + p.tier + '</span></td><td><div class="row">' + (tiers || '<span class="muted">–</span>') + '</div></td>' +
+        (own() ? '<td><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-a="tour" data-n="' + esc(p.nick) + '">🏆 Τουρνουά</button><select style="width:64px" data-m="' + esc(p.nick) + '"><option value="">⋯</option><option value="award">+/− XP</option><option value="pin">Νέο PIN</option><option value="unlock">Ξεκλείδωμα λογαριασμών</option>' +
+          (p.status === 'banned' ? '<option value="approve">Επαναφορά</option>' : '<option value="ban">Αποκλεισμός</option>') + '</select></div></td>' : '') + '</tr>';
     }).join('') + '</table></div>';
 }
-function vPc() {
-  const base = 'https://laspasdimitris.github.io/theweb/?pc&k=';
-  return '<div class="card"><p class="muted">Κάθε PC του μαγαζιού ανοίγει το δικό του link. Άνοιξέ το στο PC σε πλήρη οθόνη (F11).</p><table><tr><th>Όνομα</th><th>Link</th></tr>' +
-    D.pcs.map(p => '<tr><td>' + esc(p.name || '–') + '</td><td><code style="word-break:break-all">' + esc(base + p.k) + '</code></td></tr>').join('') + '</table>' +
-    '<form id="npc" class="row" style="margin-top:12px"><input id="pcn" placeholder="π.χ. PC 07"><button class="btn red">Νέο PC</button></form></div>';
-}
 function dIn(ts) { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function goalForm() {
+function lk(name, url, k) { return '<div class="lk"><span class="n">' + esc(name) + '</span><code>' + esc(url) + '</code><button class="btn sm" data-copy="' + esc(url) + '">Αντιγραφή</button>' + (k ? '<button class="btn sm" data-del="' + esc(k) + '" title="Διαγραφή">✕</button>' : '') + '</div>'; }
+function vSet() {
   const g = D.goals[D.goals.length - 1] || { title: '', target: 200, reward: '', from_ts: Date.now(), to_ts: Date.now(), progress: 0 };
-  return '<div class="card"><h3 style="margin-top:0">🌍 Community Goal</h3><form id="gform" class="row" style="align-items:flex-end">' +
-    '<label style="flex:2;min-width:220px">Τίτλος<br><input name="title" value="' + esc(g.title) + '" style="width:100%"></label>' +
-    '<label>Στόχος (challenges)<br><input name="target" type="number" min="1" value="' + g.target + '" style="width:120px"></label>' +
-    '<label>Από<br><input name="from" type="date" value="' + dIn(g.from_ts) + '"></label>' +
-    '<label>Έως (μαζί)<br><input name="to" type="date" value="' + dIn(g.to_ts) + '"></label>' +
-    '<label style="flex:3;min-width:260px">Δώρο<br><input name="reward" value="' + esc(g.reward) + '" style="width:100%"></label>' +
-    '<label class="muted"><input name="reset" type="checkbox" checked> μηδένισε την πρόοδο (τώρα: ' + g.progress + ')</label>' +
-    '<button class="btn red">Αποθήκευση goal</button></form></div>';
-}
-function vCfg() {
-  return goalForm() + vCfgJson();
-}
-function vCfgJson() {
+  const links = lk('Site', SITE) + lk('TV', SITE + '?tv') + D.pcs.map(p => lk(p.name || 'PC', SITE + '?pc&k=' + p.k, p.k)).join('');
   const cfg = { tiers: D.tiers, challenges: D.challenges.map(c => Object.assign({}, c, { desc: c.descr, descr: undefined })), goals: D.goals, settings: D.settings };
-  return '<div class="card"><p class="muted">Tiers, challenges (kind: weekly / always / bounty), community goal και ρυθμίσεις. Ημερομηνίες goal σε ms. Αποθηκεύεται μόνο ό,τι υπάρχει στο JSON.</p><textarea id="cfg">' + esc(JSON.stringify(cfg, null, 2)) + '</textarea><div class="row" style="margin-top:8px"><button class="btn red" id="savecfg">Αποθήκευση</button></div></div>';
+  return '<div class="grid">' +
+    '<div class="card full"><h3>🔗 Links</h3>' + links +
+      '<form id="npc" class="row" style="margin-top:10px"><input id="pcn" placeholder="π.χ. PC 07"><button class="btn red sm">+ Νέο PC</button><span class="muted">Το TV link ανοίγει στην τηλεόραση, το PC link στα PC (F11 για πλήρη οθόνη).</span></form></div>' +
+    '<div class="card full"><h3>🌍 Community Goal</h3><form id="gform" class="row" style="align-items:flex-end">' +
+      '<label style="flex:2;min-width:220px">Τίτλος<input name="title" value="' + esc(g.title) + '" style="width:100%"></label>' +
+      '<label>Στόχος (challenges)<input name="target" type="number" min="1" value="' + g.target + '" style="width:110px"></label>' +
+      '<label>Από<input name="from" type="date" value="' + dIn(g.from_ts) + '"></label>' +
+      '<label>Έως (μαζί)<input name="to" type="date" value="' + dIn(g.to_ts) + '"></label>' +
+      '<label style="flex:3;min-width:240px">Δώρο<input name="reward" value="' + esc(g.reward) + '" style="width:100%"></label>' +
+      '<label class="row" style="flex-basis:100%"><input name="reset" type="checkbox" checked style="display:inline;margin:0"> μηδένισε την πρόοδο (τώρα: ' + g.progress + ')</label>' +
+      '<button class="btn red">Αποθήκευση</button></form></div>' +
+    '<div class="card"><h3>👥 Κωδικός προσωπικού</h3><p class="muted" style="margin-top:-4px">Με αυτόν ο υπάλληλος κάνει μόνο <b>εγκρίσεις</b> και <b>παράδοση δώρων</b>. Τουρνουά, πόντοι και ρυθμίσεις μόνο εσύ.</p>' +
+      '<p>' + (D.hasStaff ? '<span class="ok">● Ενεργός</span>' : '<span class="muted">● Δεν έχει οριστεί</span>') + '</p>' +
+      '<form id="sk" class="row"><input id="skv" type="text" placeholder="νέος κωδικός (4+)" autocomplete="off" style="flex:1"><button class="btn red sm">Αποθήκευση</button>' + (D.hasStaff ? '<button type="button" class="btn sm" id="skoff">Απενεργοποίηση</button>' : '') + '</form></div>' +
+    '<div class="card"><h3>💾 Backup</h3><p class="muted" style="margin-top:-4px">Όλα τα δεδομένα σε ένα αρχείο (χωρίς PIN). Καλό μία φορά την εβδομάδα.</p><button class="btn red" id="exp">Λήψη backup</button></div>' +
+    '<div class="card full"><details><summary>Για προχωρημένους: tiers, challenges, ρυθμίσεις (JSON)</summary><p class="muted">kind: weekly / always / bounty. Αποθηκεύεται μόνο ό,τι υπάρχει στο JSON.</p><textarea id="cfg">' + esc(JSON.stringify(cfg, null, 2)) + '</textarea><div class="row" style="margin-top:8px"><button class="btn red" id="savecfg">Αποθήκευση JSON</button></div></details></div>' +
+    '</div>';
 }
-function vBk() { return '<div class="card"><p>Κατέβασε όλα τα δεδομένα σε JSON (χωρίς PIN). Καλό είναι μία φορά την εβδομάδα.</p><button class="btn red" id="exp">Λήψη backup</button></div>'; }
+async function award(nick, tour) {
+  const pts = prompt(tour ? 'Πόντοι τουρνουά για ' + nick + ';' : 'Πόσα XP για ' + nick + '; (αρνητικό για αφαίρεση)'); if (!pts) return;
+  const txt = prompt('Κείμενο για το live feed', tour ? 'κέρδισε στο τουρνουά' : 'bonus από τον πάγκο'); if (txt === null) return;
+  return act('award', { nick, pts: Number(pts), kind: tour ? 'tournament' : 'manual', txt }, tour ? '🏆 Δόθηκαν' : '⭐ Δόθηκαν');
+}
 function bind() {
   const qi = $('#q'); if (qi) qi.oninput = e => { q = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
-  document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
-    const a = b.dataset.a, nick = b.dataset.n;
+  const run = async (a, nick, el) => {
     if (a === 'approve' || a === 'unlock') return act(a, { nick });
     if (a === 'reject' && confirm('Σβήσιμο εγγραφής ' + nick + ';')) return act(a, { nick });
     if (a === 'ban' && confirm('Αποκλεισμός ' + nick + ';')) return act(a, { nick });
-    if (a === 'claim' || a === 'unclaim') return act(a, { nick, n: b.dataset.t }, a === 'claim' ? '🎁 Παραδόθηκε' : 'Αναιρέθηκε');
+    if (a === 'claim' || a === 'unclaim') return act(a, { nick, n: el.dataset.t }, a === 'claim' ? '🎁 Παραδόθηκε' : 'Αναιρέθηκε');
     if (a === 'pin') { const pin = prompt('Νέο PIN 4 ψηφία για ' + nick); if (pin) return act('pin', { nick, pin }, 'PIN άλλαξε'); }
-    if (a === 'award') {
-      const pts = prompt('Πόσα XP για ' + nick + '; (αρνητικό για αφαίρεση)'); if (!pts) return;
-      const tour = confirm('Είναι τουρνουά; (OK = τουρνουά, μετράει στο community goal · Άκυρο = απλό bonus)');
-      const txt = prompt('Κείμενο για το live feed', tour ? 'κέρδισε στο τουρνουά' : 'bonus από τον πάγκο') || '';
-      return act('award', { nick, pts: Number(pts), kind: tour ? 'tournament' : 'manual', txt });
-    }
-  });
+    if (a === 'tour') return award(nick, true);
+    if (a === 'award') return award(nick, false);
+  };
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => run(b.dataset.a, b.dataset.n, b));
+  document.querySelectorAll('[data-m]').forEach(s => s.onchange = () => { const v = s.value; s.value = ''; if (v) run(v, s.dataset.m, s); });
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('📋 Αντιγράφηκε'); } catch (e) { prompt('Αντέγραψε:', b.dataset.copy); } });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm('Διαγραφή αυτού του PC link; Το PC θα σταματήσει να δείχνει κωδικό.')) act('delpc', { k: b.dataset.del }, 'Διαγράφηκε'); });
   const npc = $('#npc'); if (npc) npc.onsubmit = async e => { e.preventDefault(); await act('newpc', { name: $('#pcn').value }, 'Νέο PC'); };
+  const sk = $('#sk'); if (sk) sk.onsubmit = async e => { e.preventDefault(); const v = $('#skv').value.trim(); if (v.length < 4) return toast('⚠️ Τουλάχιστον 4 χαρακτήρες'); await act('staffkey', { staff_key: v }, '👥 Κωδικός προσωπικού ορίστηκε'); };
+  const so = $('#skoff'); if (so) so.onclick = () => { if (confirm('Απενεργοποίηση κωδικού προσωπικού;')) act('staffkey', { staff_key: '' }, 'Απενεργοποιήθηκε'); };
   const gf = $('#gform'); if (gf) gf.onsubmit = async e => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(gf).entries()), d = x => x.split('-').map(Number);
