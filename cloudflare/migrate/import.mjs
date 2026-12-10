@@ -96,7 +96,7 @@ if (args.public) {
     out.push(`INSERT INTO goals (title, target, reward, from_ts, to_ts, progress) VALUES (${q(d.goal.title)}, ${Number(d.goal.target)}, ${q(d.goal.reward)}, ${Number(d.goal.from)}, ${Number(d.goal.to)}, ${Number(d.goal.progress || 0)});`);
     log('Community goal: ' + d.goal.title);
   }
-  if (d.season && d.season.start) out.push(`INSERT OR REPLACE INTO settings (key, value) VALUES ('season_start', ${q(d.season.start)});`);
+  // season_start δεν αντιγράφεται: η σεζόν ξεκινά 1/1/2027 (βλ. schema.sql)
   if (d.discord) out.push(`INSERT OR REPLACE INTO settings (key, value) VALUES ('discord', ${q(d.discord)});`);
 }
 

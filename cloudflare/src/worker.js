@@ -286,10 +286,45 @@ async function hCheckin(env, b) {
       st.push(db.prepare('UPDATE players SET ref_paid = 1 WHERE nick = ?').bind(p.nick));
     }
   }
+  const extra = await checkinChallenges(db, c, p, streak, st);
   await db.batch(st);
   bust();
   const xm = await db.prepare('SELECT xp FROM xp_month WHERE nick = ? AND month = ?').bind(p.nick, c.month).first();
-  return { ok: true, msg: '+' + vp + ' XP για την επίσκεψη. Καλό παιχνίδι!', xp: xm ? xm.xp : vp };
+  return { ok: true, msg: '+' + vp + ' XP για την επίσκεψη.' + extra.map(x => ' ' + x.emoji + ' ' + x.title + ' +' + x.pts + '!').join('') + ' Καλό παιχνίδι!', xp: xm ? xm.xp : vp };
+}
+
+/* ---------------- challenges που κρίνονται από το check-in ---------------- */
+// Κανόνας από τη στήλη rule (JSON) ή, αν λείπει, από την περιγραφή του challenge:
+//   {"type":"checkin_before","hour":15}  «Κάνε check-in πριν τις 15:00»
+//   {"type":"checkin_days","n":3}        «Κάνε check-in 3 διαφορετικές μέρες» (μία φορά την εβδομάδα)
+//   {"type":"streak","n":5}              «5 εβδομάδες στη σειρά» (μία φορά τον μήνα)
+function ruleOf(x) {
+  if (x.rule) { try { return JSON.parse(x.rule); } catch (e) { return null; } }
+  const d = String(x.descr || '') + ' ' + String(x.title || ''), api = String(x.api || '').toLowerCase();
+  let m;
+  if (api === 'streak' && (m = d.match(/(\d+)\s*εβδομάδ/))) return { type: 'streak', n: +m[1] };
+  if ((m = d.match(/πριν\s+τις\s+(\d{1,2})[:.]00/i))) return { type: 'checkin_before', hour: +m[1] };
+  if ((m = d.match(/check-in\s+(\d+)\s+διαφορετικ/i))) return { type: 'checkin_days', n: +m[1] };
+  return null;
+}
+async function checkinChallenges(db, c, p, streak, st) {
+  const [chR, evR, dayR] = await db.batch([
+    db.prepare("SELECT * FROM challenges WHERE kind = 'always' OR (kind = 'weekly' AND (week_from = '' OR week_from <= ?) AND (week_to = '' OR week_to >= ?))").bind(c.week, c.week),
+    db.prepare("SELECT ref_id, week, month FROM events WHERE nick = ? AND (week = ? OR month = ?) AND ref_id != ''").bind(p.nick, c.week, c.month),
+    db.prepare("SELECT COUNT(DISTINCT day) AS n FROM events WHERE nick = ? AND week = ? AND kind = 'visit' AND day != ?").bind(p.nick, c.week, c.day)
+  ]);
+  const days = dayR.results[0].n + 1, out = [];
+  for (const x of chR.results) {
+    const r = ruleOf(x); if (!r) continue;
+    const perMonth = r.type === 'streak';
+    if (evR.results.some(e => e.ref_id === x.id && (perMonth ? e.month === c.month : e.week === c.week))) continue;
+    const hit = r.type === 'checkin_before' ? c.p.h < r.hour : r.type === 'checkin_days' ? days >= r.n : r.type === 'streak' ? streak >= r.n : false;
+    if (!hit) continue;
+    // Τα challenges μαγαζιού/streak δεν μετράνε στο community goal
+    st.push(...awardStmts(db, c, p.nick, 'challenge', x.pts, { em: x.emoji, txt: 'ολοκλήρωσε «' + x.title + '»', ref_id: x.id, goal: false }));
+    out.push(x);
+  }
+  return out;
 }
 
 async function hRegister(env, b) {
