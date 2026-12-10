@@ -126,7 +126,7 @@ async function buildPublic(env) {
   const S = await settingsMap(db);
   await ensureHof(db, c, S);
   const start = Number(S.season_start || 0), pre = c.now < start;
-  const [tiersR, monthR, weekR, powR, chR, goalR, feedR, hofR, avR, totR] = await db.batch([
+  const [tiersR, monthR, weekR, powR, chR, goalR, feedR, hofR, avR, totR, joinR] = await db.batch([
     db.prepare('SELECT n, pts, emoji, reward FROM tiers ORDER BY n'),
     db.prepare("SELECT x.nick, x.xp, x.completions, p.streak, p.last_week FROM xp_month x JOIN players p ON p.nick = x.nick WHERE x.month = ? AND x.xp > 0 AND p.status = 'approved' ORDER BY x.xp DESC, x.nick").bind(c.month),
     db.prepare('SELECT nick, xp FROM xp_week WHERE week = ?').bind(c.week),
@@ -136,7 +136,8 @@ async function buildPublic(env) {
     db.prepare('SELECT nick, em, txt, pts, ts, kind FROM events ORDER BY id DESC LIMIT 10'),
     db.prepare('SELECT * FROM hof ORDER BY month DESC LIMIT 24'),
     db.prepare("SELECT nick, badge FROM players WHERE badge != '' AND status = 'approved'"),
-    db.prepare("SELECT COUNT(*) AS n FROM players WHERE status = 'approved'")
+    db.prepare("SELECT COUNT(*) AS n FROM players WHERE status = 'approved'"),
+    db.prepare("SELECT nick FROM players WHERE status = 'approved' ORDER BY created_at DESC LIMIT 10")
   ]);
   const tiers = tiersR.results;
   const wk = {}; for (const r of weekR.results) wk[r.nick] = r.xp;
@@ -172,7 +173,8 @@ async function buildPublic(env) {
     hof: hof.map(h => ({ season: h.season, p1: h.p1, x1: h.x1, p2: h.p2, x2: h.x2, p3: h.p3, x3: h.x3 })),
     crowns, crownsFrom: last && last.p1 ? M_ACC[+last.month.slice(5, 7) - 1] : '',
     discord: S.discord || '',
-    badges
+    badges,
+    joined: joinR.results.map(r => r.nick) // τελευταίοι εγκεκριμένοι: η TV τους δείχνει με 0 XP όταν το leaderboard είναι άδειο/μικρό
   };
 }
 async function publicData(env) {
