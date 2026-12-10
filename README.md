@@ -8,3 +8,7 @@
 Τα δεδομένα έρχονται από το Google Sheet (Apps Script), το link είναι στο `config.js`.
 
 Powered by LASPAS
+
+## Backend σε Cloudflare (υπό δοκιμή)
+
+Ο φάκελος `cloudflare/` έχει νέο backend (Workers + D1, δωρεάν πλάνο) με το ίδιο API. Οδηγίες: [cloudflare/ODIGOS.md](cloudflare/ODIGOS.md).

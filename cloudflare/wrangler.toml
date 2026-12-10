@@ -1,0 +1,19 @@
+# THE WEB Ευόσμου · Season Pass backend (Cloudflare Workers + D1, δωρεάν πλάνο)
+name = "theweb-season"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# Το admin.html φορτώνεται ως κείμενο μέσα στον Worker
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = false }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "theweb-season"
+database_id = "c85d3968-66db-4008-a27f-a07d45234e05"
+
+# Κάθε ώρα: κλείσιμο μήνα στο Hall of Fame (και αργότερα αυτόματα challenges)
+[triggers]
+crons = ["5 * * * *"]
+
+[observability]
+enabled = true
