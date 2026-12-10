@@ -43,20 +43,17 @@
 
 ## Βήμα 2: Εργαλεία στο Mac (5′)
 
-Στο Terminal:
+1. Node.js: https://nodejs.org → «macOS Installer (.pkg)» → εγκατάσταση. Κλείσε και ξανάνοιξε το Terminal.
+2. Στο Terminal, μία μία (χωρίς σχόλια, το zsh δεν τα δέχεται):
 
 ```bash
-# Node.js (αν δεν υπάρχει): https://nodejs.org → LTS → εγκατάσταση. Έλεγχος:
-node -v
-
-# Κατέβασε το repo και μπες στον φάκελο του backend
 cd ~/Desktop
 git clone https://github.com/laspasdimitris/theweb.git
 cd theweb
 git checkout claude/project-thread-vtdq1g
 cd cloudflare
 npm install
-npx wrangler login        # ανοίγει browser → Allow
+npx wrangler login
 ```
 
 ## Βήμα 3: Βάση δεδομένων (3′)
@@ -65,7 +62,7 @@ npx wrangler login        # ανοίγει browser → Allow
 npx wrangler d1 create theweb-season
 ```
 
-Θα τυπώσει ένα `database_id = "xxxxxxxx-..."`. Άνοιξε το `wrangler.toml` (π.χ. `open -e wrangler.toml`) και βάλε το id στη θέση του `ΒΑΛΕ_ΕΔΩ_ΤΟ_ID_ΑΠΟ_ΤΟ_wrangler_d1_create`. Μετά:
+Η βάση `theweb-season` έχει ήδη φτιαχτεί και το id της είναι ήδη στο `wrangler.toml`. Αν φτιάξεις καινούργια, βάλε το νέο `database_id` στο `wrangler.toml`. Μετά, μέσα στον φάκελο `cloudflare`:
 
 ```bash
 npm run db:init
@@ -77,8 +74,10 @@ npm run db:init
 
 ```bash
 openssl rand -hex 16 | npx wrangler secret put CODE_SECRET
-npx wrangler secret put ADMIN_KEY     # γράψε έναν κωδικό για τη σελίδα του πάγκου και Enter
+npx wrangler secret put ADMIN_KEY
 ```
+
+Στο δεύτερο γράψε έναν κωδικό για τη σελίδα του πάγκου και πάτα Enter.
 
 Κράτα τον `ADMIN_KEY` κάπου ασφαλές (π.χ. Passwords στο Mac). Αυτόν θα γράφει το προσωπικό στο `/admin`.
 
@@ -114,7 +113,7 @@ npm run deploy
 ## Βήμα 7: Δοκιμή χωρίς να αγγίξεις το live site
 
 ```bash
-cd ..                                   # φάκελος theweb
+cd ..
 cp config.js /tmp/config.backup.js
 echo "window.SEASON_API = '<URL του Worker>/';" > config.js
 python3 -m http.server 8000

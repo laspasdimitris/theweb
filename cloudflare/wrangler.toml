@@ -9,7 +9,7 @@ rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = false }]
 [[d1_databases]]
 binding = "DB"
 database_name = "theweb-season"
-database_id = "ΒΑΛΕ_ΕΔΩ_ΤΟ_ID_ΑΠΟ_ΤΟ_wrangler_d1_create"
+database_id = "c85d3968-66db-4008-a27f-a07d45234e05"
 
 # Κάθε ώρα: κλείσιμο μήνα στο Hall of Fame (και αργότερα αυτόματα challenges)
 [triggers]
