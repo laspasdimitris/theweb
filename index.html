@@ -300,7 +300,37 @@ header:before{height:2px;background:var(--sig);box-shadow:0 0 14px var(--sig)}
 .lb .dl{font-size:12px;font-weight:700;text-align:right}
 .lb .dl.up{color:var(--grn)}.lb .dl.dn{color:var(--red2)}
 .lb .r.me{background:rgba(208,55,50,.14);box-shadow:inset 3px 0 0 var(--red)}
-@media(max-width:520px){.lb .r{grid-template-columns:30px 34px 1fr auto 56px;gap:9px;padding:10px 12px}.lb .dl{display:none}.lb .av{width:34px;height:34px;font-size:13px}}
+/* leaderboard: tier progress (loading bar αντί για πόντους) */
+.lb .r{grid-template-columns:40px 38px 1fr 44px 58px}
+.tp{display:flex;align-items:center;gap:7px;margin-top:6px;min-width:0}
+.tp .prog{flex:1;min-width:30px;height:9px;position:relative}
+.tp .prog:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(25% - 1px),rgba(255,255,255,.2) 25%,transparent calc(25% + 1px),transparent calc(50% - 1px),rgba(255,255,255,.2) 50%,transparent calc(50% + 1px),transparent calc(75% - 1px),rgba(255,255,255,.2) 75%,transparent calc(75% + 1px))}
+.tp .tier{height:20px;min-width:30px;font-size:11px;flex:none}
+.tp .nx{font-size:15px;line-height:1;flex:none;opacity:.9}
+.tp.max .prog i{background:linear-gradient(110deg,var(--gold),#e7892b 55%,var(--sig))}
+.lb .pc{font-family:var(--hd);font-style:italic;font-weight:900;font-size:19px;text-align:right;white-space:nowrap}
+.lb .pc small{font-size:11px;color:var(--mt);font-weight:800}
+.lb .pc.mx{background:linear-gradient(180deg,#ffe08a,#e8a920);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:15px}
+.pod .tp{width:100%;max-width:170px;margin-top:2px}
+.pod .tpp{font-family:var(--hd);font-style:italic;font-weight:800;font-size:13px;color:var(--mt)}
+.tvr .tp{width:11vw;margin:0;flex:none;gap:.6vw}.tvr .tp .prog{height:1.2vh}.tvr .tp .tier{font-size:1.1vw;height:auto;min-width:0;padding:.3vh .6vw}.tvr .tp .nx{font-size:1.3vw}
+.tvr .pc{font-family:var(--hd);font-style:italic;font-weight:900;width:5vw;text-align:right}
+@media(max-width:520px){.lb .r{grid-template-columns:30px 34px 1fr 50px;gap:9px;padding:10px 12px}.lb .dl{display:none}.lb .av{width:34px;height:34px;font-size:13px}.lb .pc{font-size:17px}}
+/* σηματάκι παίκτη (αντί για αρχικά) */
+.av.bd{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.16),transparent 60%),#1d1d22;font-size:22px;letter-spacing:0;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;line-height:1}
+.av.bd svg{width:66%;height:66%;shape-rendering:crispEdges}
+.av.lg.bd{font-size:38px}.av.xl.bd{font-size:50px}
+.tvr .av.bd{font-size:2vw}
+.pcme{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.pcme .btn{padding:5px 11px;font-size:12px}
+.bpk h3{margin:14px 0 8px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--mt)}
+.bpk .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
+.bpk .opt{appearance:none;border:1px solid var(--gb2);background:#141417;color:#fff;cursor:pointer;padding:0;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:24px;border-radius:3px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.bpk .opt svg{width:60%;height:60%;shape-rendering:crispEdges}
+.bpk .opt:hover{border-color:rgba(229,69,63,.6)}
+.bpk .opt.on{border-color:var(--sig);box-shadow:0 0 0 2px var(--sig) inset;background:#2a1312}
+.bpk .opt.ini{font-family:var(--hd);font-weight:800;font-size:13px;color:var(--mt)}
+.modal .box.bpk{max-width:460px;max-height:86vh;overflow:auto}
 /* battle pass */
 .search{display:flex;gap:8px}
 .pcard{padding:20px;margin-bottom:18px;display:flex;gap:18px;align-items:center}
@@ -1748,6 +1778,7 @@ function api(fn, ...a) {
     if (fn === 'login') return post({ api: 'login', nick: a[0], pin: a[1] });
     if (fn === 'checkInTok') return post({ api: 'checkin', tok: a[0], code: a[1] });
     if (fn === 'saveMyGames') return post(Object.assign({ api: 'savegames', tok: a[0] }, a[1]));
+    if (fn === 'saveBadge') return post({ api: 'badge', tok: a[0], badge: a[1] });
     if (fn === 'getMyStats') return post({ api: 'me', tok: a[0] }).then(d => { if (d && d.error) throw new Error(d.error); return d; });
     if (fn === 'registerPlayer') return fetch(U, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ api: 'register' }, a[0])) }).then(j);
     const q = fn === 'getPublicData' ? '?api=public' : fn === 'getPlayersList' ? '?api=players' : fn === 'checkIn' ? '?api=checkin&nick=' + E(a[0] || '') + '&code=' + E(a[1] || '') + '&d=' + E(a[2] || '') : fn === 'getTvCode' ? '?api=tv&k=' + E(a[0] || '') : '?api=player&nick=' + E(a[0] || '');
@@ -1779,13 +1810,61 @@ function weekLine() {
 function chLine() { return D.season.status === 'pre' ? weekLine() : 'Νέα challenges κάθε Δευτέρα · τα επόμενα ' + dLeft(D.season.weekEnd); }
 function tierBadge(t) { return t ? '<span class="tier t' + Math.min(t, 8) + '">T' + t + '</span>' : '<span class="tier" style="opacity:.5">–</span>'; }
 function medal(i) { return ''; }
+/* Σηματάκια: emoji ή δικά μας pixel εικονίδια (πρωτότυπα, όχι χαρακτήρες από παιχνίδια λόγω πνευματικών δικαιωμάτων).
+   Αποθηκεύεται το id (το ίδιο το emoji ή "px-…"). Ό,τι δεν είναι στη λίστα δείχνει τα αρχικά. */
+const BADGE_EMOJI = ['🎮', '🕹️', '👾', '🤖', '👽', '👻', '💀', '🧟', '🥷', '🧙', '🐉', '🦊', '🐺', '🦁', '🐼', '🦈', '⚔️', '🛡️', '🎯', '💣', '🍗', '🪂', '🔫', '🏹', '🔥', '⚡', '💎', '👑', '🚀', '🏆', '😎', '🤡'];
+const PXC = { W: '#ececec', L: '#b9bfc8', K: '#111114', R: '#e5453f', D: '#8e1f1b', G: '#f2c14e', B: '#5a3414', Y: '#a0632b', P: '#a64dff', C: '#cfe8ff', N: '#4cd964', M: '#24863a', S: '#3a3a42' };
+const PX = {
+  sword: ['......WW', '.....WLW', '....WLW.', '.G.WLW..', '..GLW...', '..YG....', '.Y..G...', 'Y.......'],
+  heart: ['.RR..RR.', 'RWRRRRRR', 'RRRRRRRR', 'RRRRRRRR', '.RRRRRR.', '..RRRR..', '...RR...'],
+  skull: ['..WWWW..', '.WWWWWW.', 'WWWWWWWW', 'WKKWWKKW', 'WKKWWKKW', 'WWWKKWWW', '.WWWWWW.', '.W.WW.W.'],
+  potion: ['...YY...', '...CC...', '..C..C..', '.CPPPPC.', 'CPPPPCPC', 'CPPPPPPC', 'CPPPPPPC', '.CCCCCC.'],
+  slime: ['...NN...', '..NNNN..', '.NNNNNN.', 'NNKNNKNN', 'NNNNNNNN', 'NNNMMNNN', '.NNNNNN.'],
+  chest: ['.BBBBBB.', 'BYYYYYYB', 'BYYYYYYB', 'BBBGGBBB', 'BYYGGYYB', 'BYYYYYYB', 'BBBBBBBB'],
+  shield: ['LLLLLLLL', 'LRRRSSSL', 'LRRRSSSL', 'LRRRSSSL', 'LSSSRRRL', '.LSSRRL.', '..LSRL..', '...LL...'],
+  aim: ['....R....', '..RRRRR..', '.R..R..R.', '.R.....R.', 'RRR.R.RRR', '.R.....R.', '.R..R..R.', '..RRRRR..', '....R....'],
+  crown: ['G...G...G', 'GG.GGG.GG', 'GGGGGGGGG', 'GRGGCGGRG', 'GGGGGGGGG'],
+  pad: ['.SSSSSSSS.', 'SSWSSSSRSS', 'SWWWSSRSRS', 'SSWSSSSRSS', 'SSSS..SSSS', '.SS....SS.'],
+  helm: ['...RR...', '..LLLL..', '.LLLLLL.', 'LLLLLLLL', 'LKKKKKKL', 'LLLKKLLL', 'LLLKKLLL', '.LLLLLL.'],
+  bolt: ['....GG', '...GG.', '..GG..', '.GGGG.', '...GG.', '..GG..', '.GG...', 'GG....']
+};
+const BADGE_PX = Object.keys(PX);
+function pxSvg(k) {
+  const g = PX[k], h = g.length, w = Math.max.apply(null, g.map(r => r.length)), n = Math.max(w, h);
+  let d = '';
+  g.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const c = PXC[row[x]]; if (c) d += '<rect x="' + (x + (n - w) / 2) + '" y="' + (y + (n - h) / 2) + '" width="1.02" height="1.02" fill="' + c + '"/>'; } });
+  return '<svg viewBox="0 0 ' + n + ' ' + n + '" aria-hidden="true">' + d + '</svg>';
+}
+function badgeHtml(b) { if (!b) return ''; if (b.indexOf('px-') === 0) return PX[b.slice(3)] ? pxSvg(b.slice(3)) : ''; return BADGE_EMOJI.indexOf(b) >= 0 ? b : ''; }
+function badgeOf(nick) {
+  if (!nick || !D) return '';
+  const k = String(nick).toLowerCase();
+  if (meCard && meCard.nick && meCard.nick.toLowerCase() === k && meCard.badge != null) return meCard.badge;
+  const m = D.badges || {}; if (m[nick] != null) return m[nick];
+  const p = (D.lb || []).find(x => String(x.nick).toLowerCase() === k);
+  return p && p.badge || '';
+}
 function av(nick, cls) {
-  const n = String(nick || '?'); let h = 0;
+  const n = String(nick || '?'), b = badgeHtml(badgeOf(nick));
+  if (b) return '<span class="av bd ' + (cls || '') + '" title="' + esc(n) + '">' + b + '</span>';
+  let h = 0;
   for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
   const c = AVC[h % AVC.length];
   const ini = (n.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2) || '?').toUpperCase();
   return '<span class="av ' + (cls || '') + (c === '#f2f2f2' ? ' lt' : '') + '" style="--c:' + c + '">' + esc(ini) + '</span>';
 }
+/* Πρόοδος μέσα στο τωρινό tier: πόσο % έχεις κάνει μέχρι το επόμενο */
+function tierProg(xp, tier) {
+  const T = (D && D.tiers) || [], t = tier || 0, cur = T.find(x => x.n === t), next = T.find(x => x.n === t + 1);
+  if (!next) return { pct: 100, max: true, next: null };
+  const base = cur ? cur.pts : 0, span = Math.max(1, next.pts - base);
+  return { pct: Math.max(0, Math.min(99, Math.floor((Number(xp || 0) - base) / span * 100))), max: false, next };
+}
+function tpBar(p) {
+  const g = tierProg(p.xp, p.tier);
+  return '<div class="tp' + (g.max ? ' max' : '') + '" title="' + (g.max ? 'MAX tier' : g.pct + '% μέχρι το Tier ' + g.next.n) + '">' + tierBadge(p.tier) + '<div class="prog"><i style="width:' + Math.max(g.pct, 3) + '%"></i></div>' + (g.max ? '<span class="nx">👑</span>' : '<span class="nx" title="Tier ' + g.next.n + ': ' + esc(String(g.next.reward || '')) + '">' + g.next.emoji + '</span>') + '</div>';
+}
+function tpPct(p) { const g = tierProg(p.xp, p.tier); return g.max ? '<span class="pc mx">MAX</span>' : '<span class="pc">' + g.pct + '<small>%</small></span>'; }
 function cdParts(ts) {
   let ms = Math.max(0, ts - Date.now());
   const d = Math.floor(ms / 864e5); ms -= d * 864e5;
@@ -1854,7 +1933,7 @@ function chCard(c, done, i) {
 
 function vHome() {
   const s = D.season, lb = D.lb;
-  const pod = [1, 0, 2].map(i => lb[i] ? '<div class="glass pod p' + (i + 1) + (i === 0 ? ' red' : '') + ' rise" style="--i:' + (i + 2) + '">' + '<span class="pl">' + (i + 1) + '</span>' + av(lb[i].nick, i === 0 ? 'xl' : 'lg') + '<div class="nn">' + nk(lb[i].nick, lb[i].tier) + '</div><div class="xp">' + nf(lb[i].xp) + ' XP ' + tierBadge(lb[i].tier) + '</div></div>' : '<div></div>').join('');
+  const pod = [1, 0, 2].map(i => lb[i] ? '<div class="glass pod p' + (i + 1) + (i === 0 ? ' red' : '') + ' rise" style="--i:' + (i + 2) + '">' + '<span class="pl">' + (i + 1) + '</span>' + av(lb[i].nick, i === 0 ? 'xl' : 'lg') + '<div class="nn">' + nk(lb[i].nick, lb[i].tier) + '</div>' + tpBar(lb[i]) + '<div class="tpp">' + (tierProg(lb[i].xp, lb[i].tier).max ? 'MAX TIER' : tierProg(lb[i].xp, lb[i].tier).pct + '% για Tier ' + (lb[i].tier + 1)) + '</div></div>' : '<div></div>').join('');
   return '<div class="hero"><div class="glass red main hud-in"><div class="sbg" aria-hidden="true">' + esc(String(s.name).split(' ')[0]) + '</div><div class="k">' + esc(weekLine()) + '</div><h1>' + esc(s.name) + '</h1>' + cdHtml() + ladderHtml() +
     '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><span class="pill r">' + nf(D.total) + ' παίκτες</span><span class="pill">' + nf(D.completions) + ' challenges</span></div>' +
     '<div class="how"><div><b class="n">1</b><span><b>Γράψου</b> εδώ σε 1 λεπτό</span></div><div><b class="n">2</b><span>Σκάναρε το <b>QR</b> στο μαγαζί και <b>παίξε</b></span></div><div><b class="n">3</b><span>Μάζεψε <b>XP</b> και πάρε <b>δώρα</b> 🎁</span></div></div>' +
@@ -1868,15 +1947,14 @@ function vHome() {
 }
 
 function lbRows(list) {
-  const top = list.length ? list[0].xp : 1;
-  return list.map((p, i) => '<div class="r rise' + (i < 3 ? ' top' : '') + (me && p.nick.toLowerCase() === me.toLowerCase() ? ' me' : '') + '" style="--i:' + i + '"><span class="rk">' + (medal(i) || p.rank) + '</span>' + av(p.nick) + '<div class="nmw"><div class="nm">' + nk(p.nick, p.tier) + stk(p.streak) + '</div><div class="bar"><i style="width:' + Math.max(4, Math.round(p.xp / top * 100)) + '%"></i></div></div>' + tierBadge(p.tier) +
-    '<span class="dl ' + (p.delta > 0 ? 'up' : p.delta < 0 ? 'dn' : '') + '">' + (p.delta > 0 ? '▲' + p.delta : p.delta < 0 ? '▼' + (-p.delta) : p.delta === 0 ? '–' : '<span class="pill" style="font-size:10px;padding:1px 6px">NEW</span>') + '</span><span class="xp">' + nf(p.xp) + '</span></div>').join('');
+  return list.map((p, i) => '<div class="r rise' + (i < 3 ? ' top' : '') + (me && p.nick.toLowerCase() === me.toLowerCase() ? ' me' : '') + '" style="--i:' + i + '"><span class="rk">' + (medal(i) || p.rank) + '</span>' + av(p.nick) + '<div class="nmw"><div class="nm">' + nk(p.nick, p.tier) + stk(p.streak) + '</div>' + tpBar(p) + '</div>' +
+    '<span class="dl ' + (p.delta > 0 ? 'up' : p.delta < 0 ? 'dn' : '') + '">' + (p.delta > 0 ? '▲' + p.delta : p.delta < 0 ? '▼' + (-p.delta) : p.delta === 0 ? '–' : '<span class="pill" style="font-size:10px;padding:1px 6px">NEW</span>') + '</span>' + tpPct(p) + '</div>').join('');
 }
 function vLb() {
   return '<div class="sect"><div class="k">' + esc(D.season.name) + '</div><h1 style="margin:6px 0 18px">Κατάταξη</h1>' +
     (D.lb.length ? '<div class="glass lb">' + lbRows(D.lb) + '</div>' : '<div class="glass empty">Κανείς ακόμα. Γίνε ο πρώτος! 🔥</div>') +
-    (meCard && meCard.rank && meCard.rank > D.lb.length ? '<div class="glass lb" style="margin-top:10px"><div class="r me"><span class="rk">' + meCard.rank + '</span>' + av(meCard.nick) + '<div class="nmw"><div class="nm">' + esc(meCard.nick) + '</div></div>' + tierBadge(meCard.tier) + '<span></span><span class="xp">' + nf(meCard.xp) + '</span></div></div>' : '') +
-    '<p class="muted sm" style="margin-top:12px">▲▼ = αλλαγή θέσης από την αρχή της εβδομάδας. Το leaderboard μηδενίζει την 1η κάθε μήνα.</p></div>';
+    (meCard && meCard.rank && meCard.rank > D.lb.length ? '<div class="glass lb" style="margin-top:10px"><div class="r me"><span class="rk">' + meCard.rank + '</span>' + av(meCard.nick) + '<div class="nmw"><div class="nm">' + esc(meCard.nick) + '</div>' + tpBar(meCard) + '</div><span></span>' + tpPct(meCard) + '</div></div>' : '') +
+    '<p class="muted sm" style="margin-top:12px">Η μπάρα δείχνει πόσο κοντά είσαι στο επόμενο tier. ▲▼ = αλλαγή θέσης από την αρχή της εβδομάδας. Το leaderboard μηδενίζει την 1η κάθε μήνα.</p></div>';
 }
 
 function ring(pct, label, sub) {
@@ -1890,7 +1968,7 @@ function vBp() {
   if (c) {
     const next = T.find(t => t.n === c.tier + 1), cur = T.find(t => t.n === c.tier);
     const base = cur ? cur.pts : 0, pct = next ? Math.round((c.xp - base) / (next.pts - base) * 100) : 100;
-    card = '<div class="glass red pcard rise">' + ring(pct, 'T' + c.tier, 'TIER') + '<div class="info"><div class="row1"><span class="nick">' + nk(c.nick, c.tier) + '</span><span class="pill">#' + (c.rank || '–') + ' από ' + c.total + '</span>' + (c.streak >= 2 ? '<span class="pill" style="color:#ffb34d">🔥 ' + c.streak + ' εβδ.</span>' : '') + '<button class="btn" id="forget">Αποσύνδεση</button></div>' +
+    card = '<div class="glass red pcard rise">' + ring(pct, 'T' + c.tier, 'TIER') + '<div class="info"><div class="pcme">' + av(c.nick, 'lg') + '<button class="btn" id="bpick">🎨 ' + (badgeOf(c.nick) ? 'Άλλαξε σήμα' : 'Διάλεξε σήμα') + '</button></div><div class="row1"><span class="nick">' + nk(c.nick, c.tier) + '</span><span class="pill">#' + (c.rank || '–') + ' από ' + c.total + '</span>' + (c.streak >= 2 ? '<span class="pill" style="color:#ffb34d">🔥 ' + c.streak + ' εβδ.</span>' : '') + '<button class="btn" id="forget">Αποσύνδεση</button></div>' +
       '<div class="num" style="font-size:30px;margin:8px 0 4px">' + nf(c.xp) + ' <span class="muted" style="font-size:16px">XP</span></div>' +
       '<div class="sm muted">' + (next ? 'Επόμενο: ' + next.emoji + ' <b style="color:#fff">' + esc(next.reward) + '</b> σε <b class="redt">' + nf(next.pts - c.xp) + ' XP</b>' : 'MAX TIER 👑 Είσαι Legend του μήνα!') + '</div></div></div>';
   } else {
@@ -2052,8 +2130,41 @@ function render() {
   if (view === 'bp' && !meCard) bindLogin('bpl', () => { loadMe().then(() => { animNext = true; render(); }); });
   const fg = $('#forget');
   if (fg) fg.onclick = logout;
+  const bk = $('#bpick');
+  if (bk) bk.onclick = badgePicker;
   if (view === 'join') bindJoin();
   if (view === 'ci') bindCi();
+}
+
+function badgePicker() {
+  const cur = badgeOf(me), o = (id, inner, cls) => '<button type="button" class="opt' + (cls ? ' ' + cls : '') + (cur === id ? ' on' : '') + '" data-b="' + esc(id) + '">' + inner + '</button>';
+  const m = document.createElement('div');
+  m.className = 'modal'; m.id = 'bpm';
+  m.innerHTML = '<div class="box bpk" role="dialog" aria-label="Διάλεξε σήμα"><div class="k">Το σήμα σου</div><div class="sm muted" style="margin-top:4px">Φαίνεται δίπλα στο όνομά σου στην κατάταξη και στην TV του μαγαζιού.</div>' +
+    '<h3>🕹️ Pixel</h3><div class="grid">' + BADGE_PX.map(k => o('px-' + k, pxSvg(k))).join('') + '</div>' +
+    '<h3>😎 Emoji</h3><div class="grid">' + BADGE_EMOJI.map(e => o(e, e)).join('') + o('', esc((me || '?').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?'), 'ini') + '</div>' +
+    '<div class="msg" id="bpmm"></div><button class="btn" style="width:100%;margin-top:14px" id="bpx">Κλείσιμο</button></div>';
+  document.body.appendChild(m);
+  const close = () => m.remove();
+  m.onclick = e => { if (e.target === m) close(); };
+  $('#bpx').onclick = close;
+  m.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    const id = b.dataset.b, msg = $('#bpmm'), prev = meCard.badge;
+    m.querySelectorAll('.opt').forEach(x => { x.disabled = true; x.classList.toggle('on', x === b); });
+    msg.className = 'msg'; msg.textContent = 'Αποθήκευση…';
+    api('saveBadge', TOK, id).then(r => {
+      if (!r || !r.ok) throw new Error((r && (r.msg || r.error)) || 'x');
+      meCard.badge = r.badge != null ? r.badge : id;
+      const p = (D.lb || []).find(x => x.nick.toLowerCase() === meCard.nick.toLowerCase()); if (p) p.badge = meCard.badge;
+      if (D.badges) D.badges[meCard.nick] = meCard.badge;
+      try { if (MS) { MS.card = meCard; localStorage.setItem('sp_card', JSON.stringify(MS)); } } catch (e) {}
+      close(); render(); toast('✅ Το σήμα σου άλλαξε');
+    }).catch(e => {
+      meCard.badge = prev;
+      m.querySelectorAll('.opt').forEach(x => { x.disabled = false; x.classList.toggle('on', x.dataset.b === (prev || '')); });
+      msg.className = 'msg err'; msg.textContent = /LOGIN/.test(String(e && e.message)) ? 'Μπες ξανά για να αλλάξεις σήμα.' : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.';
+    });
+  });
 }
 
 function loadMe() {
@@ -2077,7 +2188,7 @@ function tickHtml() {
 }
 function tvRender() {
   const s = D.season, top = D.lb.slice(0, 10);
-  const lbHtml = top.length ? top.map((p, i) => '<div class="glass tvr' + (i < 3 ? ' top' : '') + '"><span class="rk">' + (medal(i) || p.rank) + '</span>' + av(p.nick) + '<span class="nm">' + nk(p.nick, p.tier) + stk(p.streak) + '</span>' + tierBadge(p.tier) + '<span class="xp">' + nf(p.xp) + '</span></div>').join('') : '<div class="glass tvr">Γίνε ο πρώτος στο leaderboard! 🔥</div>';
+  const lbHtml = top.length ? top.map((p, i) => '<div class="glass tvr' + (i < 3 ? ' top' : '') + '"><span class="rk">' + (medal(i) || p.rank) + '</span>' + av(p.nick) + '<span class="nm">' + nk(p.nick, p.tier) + stk(p.streak) + '</span>' + tpBar(p) + tpPct(p) + '</div>').join('') : '<div class="glass tvr">Γίνε ο πρώτος στο leaderboard! 🔥</div>';
   const g = D.goal;
   const goalHtml = g ? '<div class="glass red tvgoal"><div class="k" style="font-size:1.6vw">🌍 Community Goal · ' + esc(daysLeft(g.to)) + '</div><div class="t">' + esc(g.title) + '</div><div class="n">' + nf(g.progress) + ' <span>/ ' + nf(g.target) + ' · ' + g.pct + '%</span></div><div class="prog"><i style="width:' + g.pct + '%"></i></div><div class="rw">🎁 Αν το πιάσουμε: <b class="redt">' + esc(g.reward) + '</b></div></div>' : '';
   const chHtml = (D.bounty ? '<div class="glass tvc tvbounty"><span class="em">' + D.bounty.emoji + '</span><div><div class="tt">🎯 Bounty: ' + esc(D.bounty.title) + '</div><div class="d">' + esc(tvDesc(D.bounty.desc)) + '</div></div><span class="pts">+' + D.bounty.pts + '</span></div>' : '') + D.weekly.concat(D.always.filter(c => c.id === 'A_FRIEND' || c.id === 'A_VISIT')).slice(0, 6).map(c => '<div class="glass tvc"><span class="em">' + c.emoji + '</span><div><div class="tt">' + esc(c.title) + '</div><div class="d">' + esc(tvDesc(c.desc)) + '</div></div><span class="pts">+' + c.pts + '</span></div>').join('');
