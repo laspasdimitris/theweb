@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Πάγκος · Season Pass</title>
+<style>
+  :root { --r: #E5453F; --bg: #0b0b0c; --c: #151517; --l: #2a2a2e; --m: #9a9aa0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: #f2f2f2; }
+  header { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--l); position: sticky; top: 0; background: var(--bg); z-index: 2; flex-wrap: wrap; }
+  header b { color: var(--r); margin-right: auto; }
+  nav button, .btn { background: var(--c); color: #fff; border: 1px solid var(--l); border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  nav button.on, .btn.red { background: var(--r); border-color: var(--r); }
+  .btn.sm { padding: 3px 8px; font-size: 13px; }
+  main { padding: 16px; max-width: 1100px; margin: 0 auto; }
+  .card { background: var(--c); border: 1px solid var(--l); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  input, select, textarea { background: #0f0f11; color: #fff; border: 1px solid var(--l); border-radius: 8px; padding: 7px 10px; font: inherit; }
+  textarea { width: 100%; min-height: 260px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--l); vertical-align: middle; }
+  th { color: var(--m); font-weight: 600; font-size: 13px; }
+  .muted { color: var(--m); font-size: 13px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #222; font-size: 12px; }
+  .pend { background: #5a3b00; } .ban { background: #4a1010; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #222; border: 1px solid var(--l); padding: 10px 16px; border-radius: 10px; opacity: 0; transition: .2s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+  .tiers button { margin: 1px; }
+  .tiers .got { background: #1f3d1f; border-color: #2f6b2f; }
+</style>
+</head>
+<body>
+<header><b>Πάγκος · Season Pass</b><nav id="nav"></nav></header>
+<main id="app"></main>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let KEY = localStorage.getItem('adm_key') || '', D = null, tab = 'pend', q = '';
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2500); }
+async function api(op, o) {
+  const r = await fetch(location.origin + '/', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ api: 'admin', key: KEY, op }, o || {})) });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.msg || d.error || 'Σφάλμα');
+  return d;
+}
+async function reload() { D = await api('list'); render(); }
+async function act(op, o, msg) { try { const r = await api(op, o); toast(msg || '✅ Έγινε'); await reload(); return r; } catch (e) { toast('⚠️ ' + e.message); } }
+
+function login() {
+  $('#nav').innerHTML = '';
+  $('#app').innerHTML = '<div class="card" style="max-width:360px;margin:40px auto"><h3>Κωδικός πάγκου</h3><form id="lf" class="row"><input id="k" type="password" placeholder="ADMIN_KEY" style="flex:1"><button class="btn red">Μπες</button></form></div>';
+  $('#lf').onsubmit = async e => { e.preventDefault(); KEY = $('#k').value.trim(); try { await reload(); localStorage.setItem('adm_key', KEY); } catch (er) { toast('⚠️ ' + er.message); } };
+}
+const TABS = [['pend', 'Εγκρίσεις'], ['pl', 'Παίκτες'], ['pc', 'PC'], ['cfg', 'Ρυθμίσεις'], ['bk', 'Backup']];
+function render() {
+  const np = D.players.filter(p => p.status === 'pending').length;
+  $('#nav').innerHTML = TABS.map(t => '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'pend' && np ? ' (' + np + ')' : '') + '</button>').join(' ') + ' <button id="out">Έξοδος</button>';
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
+  $('#out').onclick = () => { localStorage.removeItem('adm_key'); KEY = ''; login(); };
+  $('#app').innerHTML = ({ pend: vPend, pl: vPl, pc: vPc, cfg: vCfg, bk: vBk })[tab]();
+  bind();
+}
+function vPend() {
+  const L = D.players.filter(p => p.status === 'pending');
+  if (!L.length) return '<div class="card muted">Καμία εκκρεμής εγγραφή.</div>';
+  return '<div class="card"><table><tr><th>Nickname</th><th>Λογαριασμοί</th><th>Φίλος</th><th>Ημ/νία</th><th></th></tr>' + L.map(p =>
+    '<tr><td><b>' + esc(p.nick) + '</b></td><td class="muted">' + [p.riot, p.steam, p.pubg].filter(Boolean).map(esc).join('<br>') + '</td><td>' + esc(p.ref) + '</td><td class="muted">' + new Date(p.created_at).toLocaleString('el-GR') + '</td>' +
+    '<td class="row"><button class="btn red sm" data-a="approve" data-n="' + esc(p.nick) + '">Έγκριση</button><button class="btn sm" data-a="reject" data-n="' + esc(p.nick) + '">Απόρριψη</button></td></tr>').join('') + '</table></div>';
+}
+function vPl() {
+  const L = D.players.filter(p => p.status !== 'pending' && (!q || p.nick.toLowerCase().includes(q.toLowerCase())));
+  return '<div class="card row"><input id="q" placeholder="Αναζήτηση nickname…" value="' + esc(q) + '" style="flex:1"><span class="muted">' + esc(D.month) + ' · ' + L.length + ' παίκτες</span></div>' +
+    '<div class="card"><table><tr><th>Παίκτης</th><th>XP μήνα</th><th>Δώρα (πάτα για παράδοση)</th><th>Ενέργειες</th></tr>' + L.map(p => {
+      const tiers = D.tiers.filter(t => t.n <= p.tier).map(t => { const c = p.claimed.indexOf('TIER_' + t.n) >= 0; return '<button class="btn sm ' + (c ? 'got' : '') + '" data-a="' + (c ? 'unclaim' : 'claim') + '" data-n="' + esc(p.nick) + '" data-t="' + t.n + '" title="' + esc(t.reward) + '">' + t.emoji + ' T' + t.n + (c ? ' ✓' : '') + '</button>'; }).join('');
+      return '<tr><td>' + (p.badge && !/^px-/.test(p.badge) ? p.badge + ' ' : '') + '<b>' + esc(p.nick) + '</b> ' + (p.status === 'banned' ? '<span class="pill ban">αποκλεισμένος</span>' : '') + (p.games_open ? '<span class="pill">🔓 λογαριασμοί</span>' : '') + '<div class="muted">τελ. check-in: ' + esc(p.last_day || '–') + '</div></td>' +
+        '<td><b>' + p.xp + '</b> <span class="pill">T' + p.tier + '</span></td><td class="tiers">' + (tiers || '<span class="muted">–</span>') + '</td>' +
+        '<td class="row"><button class="btn sm" data-a="award" data-n="' + esc(p.nick) + '">+ XP</button><button class="btn sm" data-a="pin" data-n="' + esc(p.nick) + '">Νέο PIN</button><button class="btn sm" data-a="unlock" data-n="' + esc(p.nick) + '">Ξεκλείδωμα λογ.</button>' +
+        (p.status === 'banned' ? '<button class="btn sm" data-a="approve" data-n="' + esc(p.nick) + '">Επαναφορά</button>' : '<button class="btn sm" data-a="ban" data-n="' + esc(p.nick) + '">Αποκλεισμός</button>') + '</td></tr>';
+    }).join('') + '</table></div>';
+}
+function vPc() {
+  const base = 'https://laspasdimitris.github.io/theweb/?pc&k=';
+  return '<div class="card"><p class="muted">Κάθε PC του μαγαζιού ανοίγει το δικό του link. Άνοιξέ το στο PC σε πλήρη οθόνη (F11).</p><table><tr><th>Όνομα</th><th>Link</th></tr>' +
+    D.pcs.map(p => '<tr><td>' + esc(p.name || '–') + '</td><td><code style="word-break:break-all">' + esc(base + p.k) + '</code></td></tr>').join('') + '</table>' +
+    '<form id="npc" class="row" style="margin-top:12px"><input id="pcn" placeholder="π.χ. PC 07"><button class="btn red">Νέο PC</button></form></div>';
+}
+function vCfg() {
+  const cfg = { tiers: D.tiers, challenges: D.challenges.map(c => Object.assign({}, c, { desc: c.descr, descr: undefined })), goals: D.goals, settings: D.settings };
+  return '<div class="card"><p class="muted">Tiers, challenges (kind: weekly / always / bounty), community goal και ρυθμίσεις. Ημερομηνίες goal σε ms. Αποθηκεύεται μόνο ό,τι υπάρχει στο JSON.</p><textarea id="cfg">' + esc(JSON.stringify(cfg, null, 2)) + '</textarea><div class="row" style="margin-top:8px"><button class="btn red" id="savecfg">Αποθήκευση</button></div></div>';
+}
+function vBk() { return '<div class="card"><p>Κατέβασε όλα τα δεδομένα σε JSON (χωρίς PIN). Καλό είναι μία φορά την εβδομάδα.</p><button class="btn red" id="exp">Λήψη backup</button></div>'; }
+function bind() {
+  const qi = $('#q'); if (qi) qi.oninput = e => { q = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+    const a = b.dataset.a, nick = b.dataset.n;
+    if (a === 'approve' || a === 'unlock') return act(a, { nick });
+    if (a === 'reject' && confirm('Σβήσιμο εγγραφής ' + nick + ';')) return act(a, { nick });
+    if (a === 'ban' && confirm('Αποκλεισμός ' + nick + ';')) return act(a, { nick });
+    if (a === 'claim' || a === 'unclaim') return act(a, { nick, n: b.dataset.t }, a === 'claim' ? '🎁 Παραδόθηκε' : 'Αναιρέθηκε');
+    if (a === 'pin') { const pin = prompt('Νέο PIN 4 ψηφία για ' + nick); if (pin) return act('pin', { nick, pin }, 'PIN άλλαξε'); }
+    if (a === 'award') {
+      const pts = prompt('Πόσα XP για ' + nick + '; (αρνητικό για αφαίρεση)'); if (!pts) return;
+      const tour = confirm('Είναι τουρνουά; (OK = τουρνουά, μετράει στο community goal · Άκυρο = απλό bonus)');
+      const txt = prompt('Κείμενο για το live feed', tour ? 'κέρδισε στο τουρνουά' : 'bonus από τον πάγκο') || '';
+      return act('award', { nick, pts: Number(pts), kind: tour ? 'tournament' : 'manual', txt });
+    }
+  });
+  const npc = $('#npc'); if (npc) npc.onsubmit = async e => { e.preventDefault(); await act('newpc', { name: $('#pcn').value }, 'Νέο PC'); };
+  const sc = $('#savecfg'); if (sc) sc.onclick = async () => { let o; try { o = JSON.parse($('#cfg').value); } catch (e) { return toast('⚠️ Λάθος JSON: ' + e.message); } await act('config', o, 'Αποθηκεύτηκε'); };
+  const ex = $('#exp'); if (ex) ex.onclick = async () => { try { const d = await api('export'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = 'season-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); } catch (e) { toast('⚠️ ' + e.message); } };
+}
+KEY ? reload().catch(() => login()) : login();
+</script>
+</body>
+</html>
