@@ -1,6 +1,5 @@
-# Τι ΔΕΝ ανεβαίνει στο Apps Script με clasp push
-**/**
-!src/**
-!appsscript.json
-!src/appsscript.json
-src/**/*.md
+# Αρχεία που ΔΕΝ ανεβαίνουν στο Apps Script με clasp push
+**/*.md
+**/.DS_Store
+**/node_modules/**
+**/.clasprc.json
