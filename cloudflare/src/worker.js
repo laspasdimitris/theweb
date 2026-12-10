@@ -98,7 +98,8 @@ function awardStmts(db, c, nick, kind, pts, o) {
     db.prepare('INSERT INTO xp_week (nick, week, xp) VALUES (?,?,?) ON CONFLICT(nick, week) DO UPDATE SET xp = xp + excluded.xp').bind(nick, c.week, pts),
     db.prepare('INSERT INTO totals (nick, completions) VALUES (?,?) ON CONFLICT(nick) DO UPDATE SET completions = completions + excluded.completions').bind(nick, completion)
   ];
-  if (goal && pts) st.push(db.prepare('UPDATE goals SET progress = progress + ? WHERE from_ts <= ? AND to_ts >= ?').bind(pts, c.now, c.now));
+  // Το community goal μετράει ολοκληρωμένα challenges (π.χ. «200 challenges μέσα στον μήνα»), όχι πόντους
+  if (goal && completion) st.push(db.prepare('UPDATE goals SET progress = progress + 1 WHERE from_ts <= ? AND to_ts >= ?').bind(c.now, c.now));
   return st;
 }
 
