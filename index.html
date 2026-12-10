@@ -315,6 +315,18 @@ header:before{height:2px;background:var(--sig);box-shadow:0 0 14px var(--sig)}
 .pod .tpp{font-family:var(--hd);font-style:italic;font-weight:800;font-size:13px;color:var(--mt)}
 .tvr .tp{width:11vw;margin:0;flex:none;gap:.6vw}.tvr .tp .prog{height:1.2vh}.tvr .tp .tier{font-size:1.1vw;height:auto;min-width:0;padding:.3vh .6vw}.tvr .tp .nx{font-size:1.3vw}
 .tvr .pc{font-family:var(--hd);font-style:italic;font-weight:900;width:5vw;text-align:right}
+.tvr .pc small{font-size:.6em;color:var(--mt)}.tvr .pc.mx{color:var(--gold);font-size:.8em}
+.tvr .tp{width:15vw}.tvr .tp .prog{height:1.6vh}.tvr .tp .tier{font-size:1.2vw}.tvr .tp .nx{font-size:1.6vw}
+.tvlb.one{grid-template-columns:1fr;grid-auto-flow:row;max-width:78vw;width:100%}
+.tvlb.one .tvr{font-size:min(2.3vw,4.2vh)!important;padding:1.2vh 2vw}
+.tvlb.one .tvr .av{width:min(4.4vw,7vh)!important;height:min(4.4vw,7vh)!important;font-size:1.5vw}.tvlb.one .tvr .av.bd{font-size:2.6vw}
+.tvlb.one .tvr .rk{width:4vw}
+.tvlb.one .tp{width:30vw;gap:1vw}.tvlb.one .tp .prog{height:2.2vh}.tvlb.one .tp .tier{font-size:1.5vw;padding:.4vh .8vw}.tvlb.one .tp .nx{font-size:2.2vw}
+.tvlb.one .pc{width:8vw}
+.tvr.emp{border:2px dashed rgba(255,255,255,.12);border-radius:14px;background:transparent;color:var(--dm)}
+.tvr.emp .av{background:rgba(255,255,255,.04);color:var(--dm)}
+.tvr.emp:nth-child(n+3) .nm{opacity:.5}
+.tvsub{margin-left:auto;font-size:.55em;color:var(--mt);font-weight:800;letter-spacing:.1vw}
 @media(max-width:520px){.lb .r{grid-template-columns:30px 34px 1fr 50px;gap:9px;padding:10px 12px}.lb .dl{display:none}.lb .av{width:34px;height:34px;font-size:13px}.lb .pc{font-size:17px}}
 /* σηματάκι παίκτη (αντί για αρχικά) */
 .av.bd{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.16),transparent 60%),#1d1d22;font-size:22px;letter-spacing:0;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;line-height:1}
@@ -2177,7 +2189,7 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('o
 /* ======================= TV MODE ======================= */
 let slide = 0, slideTimer = null, TVK = (location.search.match(/[?&]k=([0-9a-zA-Z]+)/) || [])[1] || '', TVC = null;
 function qrImg(data, size) { return window.qrSvg ? window.qrSvg(data).replace('<svg ', '<svg class="qr" ') : '<img alt="" src="https://api.qrserver.com/v1/create-qr-code/?size=' + (size || 300) + 'x' + (size || 300) + '&margin=0&data=' + encodeURIComponent(data) + '">'; }
-const NSLIDES = 4;
+let NSLIDES = 4;
 function tvDesc(t) { return String(t || '').replace(/\s*(Αν είσαι ήδη μέσα[^.]*\.)?\s*Μετράει (μόνο του|αυτόματα)\.?/g, '').trim(); }
 function tickHtml() {
   const f = (D.feed || []).slice(0, 10);
@@ -2188,7 +2200,13 @@ function tickHtml() {
 }
 function tvRender() {
   const s = D.season, top = D.lb.slice(0, 10);
-  const lbHtml = top.length ? top.map((p, i) => '<div class="glass tvr' + (i < 3 ? ' top' : '') + '"><span class="rk">' + (medal(i) || p.rank) + '</span>' + av(p.nick) + '<span class="nm">' + nk(p.nick, p.tier) + stk(p.streak) + '</span>' + tpBar(p) + tpPct(p) + '</div>').join('') : '<div class="glass tvr">Γίνε ο πρώτος στο leaderboard! 🔥</div>';
+  // Όσοι έχουν γραφτεί αλλά δεν έχουν XP ακόμα (π.χ. πριν την έναρξη) μπαίνουν στο τέλος με 0%
+  for (const n of D.joined || []) { if (top.length >= 10) break; if (!top.some(p => String(p.nick).toLowerCase() === String(n).toLowerCase())) top.push({ nick: n, xp: 0, tier: 0, streak: 0, rank: top.length + 1 }); }
+  // Λίγοι παίκτες → μία στήλη με μεγάλες γραμμές· κενές θέσεις = πρόσκληση να γραφτούν
+  const one = top.length <= 5, slots = one ? 5 : 10;
+  const lbRows = top.map((p, i) => '<div class="glass tvr' + (i < 3 ? ' top' : '') + '"><span class="rk">' + (medal(i) || p.rank) + '</span>' + av(p.nick) + '<span class="nm">' + nk(p.nick, p.tier) + stk(p.streak) + '</span>' + tpBar(p) + tpPct(p) + '</div>');
+  for (let i = top.length; i < slots; i++) lbRows.push('<div class="tvr emp"><span class="rk">' + (i + 1) + '</span><span class="av">?</span><span class="nm">' + (i === top.length ? 'Η θέση σου εδώ · γράψου με το QR 👉' : '—') + '</span></div>');
+  const lbHtml = lbRows.join('');
   const g = D.goal;
   const goalHtml = g ? '<div class="glass red tvgoal"><div class="k" style="font-size:1.6vw">🌍 Community Goal · ' + esc(daysLeft(g.to)) + '</div><div class="t">' + esc(g.title) + '</div><div class="n">' + nf(g.progress) + ' <span>/ ' + nf(g.target) + ' · ' + g.pct + '%</span></div><div class="prog"><i style="width:' + g.pct + '%"></i></div><div class="rw">🎁 Αν το πιάσουμε: <b class="redt">' + esc(g.reward) + '</b></div></div>' : '';
   const chHtml = (D.bounty ? '<div class="glass tvc tvbounty"><span class="em">' + D.bounty.emoji + '</span><div><div class="tt">🎯 Bounty: ' + esc(D.bounty.title) + '</div><div class="d">' + esc(tvDesc(D.bounty.desc)) + '</div></div><span class="pts">+' + D.bounty.pts + '</span></div>' : '') + D.weekly.concat(D.always.filter(c => c.id === 'A_FRIEND' || c.id === 'A_VISIT')).slice(0, 6).map(c => '<div class="glass tvc"><span class="em">' + c.emoji + '</span><div><div class="tt">' + esc(c.title) + '</div><div class="d">' + esc(tvDesc(c.desc)) + '</div></div><span class="pts">+' + c.pts + '</span></div>').join('');
@@ -2200,12 +2218,14 @@ function tvRender() {
   const preHtml = '<div class="glass red tvpre"><div class="k" style="font-size:1.6vw">🚀 Season Pass · ' + esc(weekLine()) + '</div><div class="t">Ξεκινάμε ' + esc(new Date(s.start).toLocaleDateString('el-GR', { day: 'numeric', month: 'long' })) + '</div>' +
     '<div class="cd"><div><b>' + p[0] + '</b><span>μέρες</span></div><div><b>' + String(p[1]).padStart(2, '0') + '</b><span>ώρες</span></div><div><b>' + String(p[2]).padStart(2, '0') + '</b><span>λεπτά</span></div></div>' +
     '<div class="steps"><div><b class="n">1</b>Γράψου στο site</div><div><b class="n">2</b>Σκάναρε το QR στο PC σου</div><div><b class="n">3</b>Μάζεψε XP → πάρε δώρα 🎁</div></div></div>';
+  const lbSlide = '<div class="tvt">🏆 Leaderboard · ' + esc(s.name) + (s.status === 'pre' ? '<span class="tvsub">ξεκινά ' + esc(new Date(s.start).toLocaleDateString('el-GR', { day: 'numeric', month: 'long' })) + '</span>' : '') + '</div><div class="tvlb' + (one ? ' one' : '') + '">' + lbHtml + '</div>';
   const slides = [
-    s.status === 'pre' ? preHtml : '<div class="tvt">🏆 Leaderboard · ' + esc(s.name) + '</div><div class="tvlb">' + lbHtml + '</div>',
+    ...(s.status === 'pre' ? [preHtml] : []), lbSlide,
     goalHtml || '<div class="tvt">🌍 Community Goal</div>',
     '<div class="tvt">⚔️ Challenges εβδομάδας</div><div class="tvch">' + chHtml + '</div>',
     '<div class="tvt">🎁 Τα δώρα του μήνα</div><div class="tvtiers">' + tiersHtml + '</div>'
   ];
+  NSLIDES = slides.length;
   $('#app').innerHTML = '<div class="tvw"><div class="tvh"><span class="logo" style="background-image:url(' + LOGO + ')"></span><span class="sn">Season Pass</span><span class="wk">' + esc(weekLine()).replace(/(σε \d+ μέρες|σήμερα|αύριο)$/, '<b>$1</b>') + '</span></div>' +
     tickHtml() + '<div class="slides">' + slides.map((h, i) => '<div class="slide' + (i === slide % NSLIDES ? ' on' : '') + '">' + h + '</div>').join('') + '</div>' +
     '<div class="glass red tvf"><div class="cta">Κάτσε σε <b>PC</b> → σκάναρε το <b>QR</b> της οθόνης → μάζεψε <b>XP</b> 🎁<div class="muted" style="font-size:1.3vw;margin-top:.6vh;text-transform:none">Πρώτη φορά; Σκάναρε το QR εδώ δίπλα και γράψου σε 1 λεπτό.</div></div>'  + qr + '</div>' +
