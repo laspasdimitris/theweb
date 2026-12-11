@@ -138,6 +138,7 @@ function vSet() {
       '<label style="flex:3;min-width:240px">Δώρο<input name="reward" value="' + esc(g.reward) + '" style="width:100%"></label>' +
       '<label class="row" style="flex-basis:100%"><input name="reset" type="checkbox" checked style="display:inline;margin:0"> μηδένισε την πρόοδο (τώρα: ' + g.progress + ')</label>' +
       '<button class="btn red">Αποθήκευση</button></form></div>' +
+    happyCard() +
     '<div class="card"><h3>👥 Κωδικός προσωπικού</h3><p class="muted" style="margin-top:-4px">Με αυτόν ο υπάλληλος κάνει μόνο <b>εγκρίσεις</b> και <b>παράδοση δώρων</b>. Τουρνουά, πόντοι και ρυθμίσεις μόνο εσύ.</p>' +
       '<p>' + (D.hasStaff ? '<span class="ok">● Ενεργός</span>' : '<span class="muted">● Δεν έχει οριστεί</span>') + '</p>' +
       '<form id="sk" class="row"><input id="skv" type="text" placeholder="νέος κωδικός (4+)" autocomplete="off" style="flex:1"><button class="btn red sm">Αποθήκευση</button>' + (D.hasStaff ? '<button type="button" class="btn sm" id="skoff">Απενεργοποίηση</button>' : '') + '</form></div>' +
@@ -145,6 +146,20 @@ function vSet() {
     gamesCard() +
     '<div class="card full"><details><summary>Για προχωρημένους: tiers, challenges, ρυθμίσεις (JSON)</summary><p class="muted">kind: weekly / always / bounty. Αποθηκεύεται μόνο ό,τι υπάρχει στο JSON.</p><textarea id="cfg">' + esc(JSON.stringify(cfg, null, 2)) + '</textarea><div class="row" style="margin-top:8px"><button class="btn red" id="savecfg">Αποθήκευση JSON</button></div></details></div>' +
     '</div>';
+}
+function happyCard() {
+  const h = D.happy || { on: false, days: [1, 2, 3, 4, 5], from: 12, to: 16, mult: 2 };
+  const DN = [[1, 'Δευ'], [2, 'Τρι'], [3, 'Τετ'], [4, 'Πεμ'], [5, 'Παρ'], [6, 'Σαβ'], [0, 'Κυρ']];
+  const hrs = (sel, a, b) => { let o = ''; for (let i = a; i <= b; i++) o += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + String(i % 24).padStart(2, '0') + ':00</option>'; return o; };
+  const now = !h.on ? '<span class="muted">● Κλειστό</span>' : h.active ? '<span class="ok">● Τρέχει τώρα</span>' : '<span class="muted">● Ενεργό, όχι αυτή την ώρα</span>';
+  return '<div class="card full"><h3>⚡ Happy Hour</h3><p class="muted" style="margin-top:-4px">Τις ώρες που ορίζεις, το XP της επίσκεψης (check-in) πολλαπλασιάζεται. Βγαίνει banner στο site, στην TV και στα PC. Τα challenges και τα τουρνουά δεν αλλάζουν.</p>' +
+    '<p>' + now + '</p><form id="hform" class="row" style="align-items:flex-end">' +
+    '<label class="row" style="flex-basis:100%;font-size:14px;color:var(--tx)"><input name="on" type="checkbox"' + (h.on ? ' checked' : '') + ' style="display:inline;margin:0"> Ενεργό</label>' +
+    '<div style="flex-basis:100%" class="row">' + DN.map(d => '<label class="row pill" style="font-size:13px;color:var(--tx);cursor:pointer"><input type="checkbox" name="d' + d[0] + '"' + (h.days.indexOf(d[0]) >= 0 ? ' checked' : '') + ' style="display:inline;margin:0 4px 0 0">' + d[1] + '</label>').join('') + '</div>' +
+    '<label>Από<select name="from" style="display:block;margin-top:3px">' + hrs(h.from, 0, 23) + '</select></label>' +
+    '<label>Έως<select name="to" style="display:block;margin-top:3px">' + hrs(h.to, 1, 24) + '</select></label>' +
+    '<label>XP<select name="mult" style="display:block;margin-top:3px">' + [1.5, 2, 3].map(m => '<option value="' + m + '"' + (m === h.mult ? ' selected' : '') + '>x' + String(m).replace('.', ',') + '</option>').join('') + '</select></label>' +
+    '<button class="btn red">Αποθήκευση</button></form></div>';
 }
 function gamesCard() {
   const G = D.games || { keys: {}, recent: [] }, names = { LOL: 'LoL (RIOT_KEY)', TFT: 'TFT (RIOT_KEY)', CS2: 'CS2 (STEAM_KEY)', PUBG: 'PUBG (PUBG_KEY)', DOTA: 'Dota 2 (χωρίς κλειδί)' };
@@ -185,6 +200,14 @@ function bind() {
     const goal = { title: f.title.trim(), target: Number(f.target), reward: f.reward.trim(), from_ts: new Date(y1, m1 - 1, d1).getTime(), to_ts: new Date(y2, m2 - 1, d2 + 1).getTime() - 1, progress: f.reset || !old ? 0 : old.progress };
     if (!goal.title || !goal.target || goal.to_ts <= goal.from_ts) return toast('⚠️ Συμπλήρωσε τίτλο, στόχο και σωστές ημερομηνίες');
     await act('config', { goals: [goal] }, 'Goal αποθηκεύτηκε');
+  };
+  const hf = $('#hform'); if (hf) hf.onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(hf), days = [0, 1, 2, 3, 4, 5, 6].filter(d => f.get('d' + d));
+    const h = { on: !!f.get('on'), days, from: Number(f.get('from')), to: Number(f.get('to')), mult: Number(f.get('mult')) };
+    if (h.on && !days.length) return toast('⚠️ Διάλεξε τουλάχιστον μία μέρα');
+    if (h.from === h.to % 24) return toast('⚠️ Οι ώρες «Από» και «Έως» δεν μπορεί να είναι ίδιες');
+    await act('config', { settings: { happy: JSON.stringify(h) } }, h.on ? '⚡ Happy Hour αποθηκεύτηκε' : 'Happy Hour κλειστό');
   };
   const sc = $('#savecfg'); if (sc) sc.onclick = async () => { let o; try { o = JSON.parse($('#cfg').value); } catch (e) { return toast('⚠️ Λάθος JSON: ' + e.message); } await act('config', o, 'Αποθηκεύτηκε'); };
   const pn = $('#pollnow'); if (pn) pn.onclick = async () => { try { const d = await api('pollnow'); toast(d.r.msg || ('🎮 ' + d.r.checked + ' έλεγχοι, ' + d.r.awarded + ' challenges')); await reload(); } catch (e) { toast('⚠️ ' + e.message); } };
