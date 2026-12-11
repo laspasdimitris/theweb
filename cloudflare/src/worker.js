@@ -918,19 +918,30 @@ async function migrateV5(db) {
   ]);
 }
 
+// Ονοματεπώνυμο (11/12): μόνο για τον πάγκο/admin, ποτέ στο public API. Δική του στήλη, χωρίς schema_v.
+let FN_OK = false;
+async function ensureFullname(db) {
+  if (FN_OK) return;
+  try { await db.prepare("ALTER TABLE players ADD COLUMN fullname TEXT DEFAULT ''").run(); } catch (e) { /* υπάρχει ήδη */ }
+  FN_OK = true;
+}
+
 async function hRegister(env, b) {
   const db = env.DB;
+  await ensureFullname(db);
   if (b.hp) return { ok: true, nick: clean(b.nick, 20) }; // honeypot: bot
   const nick = clean(b.nick, 20), pin = String(b.pin || '');
   if (!/^[\p{L}\p{N}._\- ]{3,20}$/u.test(nick)) return { ok: false, msg: 'Το nickname θέλει 3-20 γράμματα/αριθμούς.' };
   if (!/^\d{4}$/.test(pin)) return { ok: false, msg: 'Το PIN θέλει ακριβώς 4 ψηφία.' };
+  const fullname = clean(b.fullname, 60);
+  if (!/^[\p{L}][\p{L}.'\- ]{3,59}$/u.test(fullname) || fullname.indexOf(' ') < 0) return { ok: false, msg: 'Γράψε όνομα και επώνυμο.' };
   if (await playerByNick(db, nick)) return { ok: false, msg: 'Αυτό το nickname υπάρχει ήδη. Διάλεξε άλλο.' };
   let ref = '';
   if (b.ref) { const r = await playerByNick(db, b.ref); if (!r || r.status !== 'approved') return { ok: false, msg: 'Δεν βρέθηκε ο φίλος σου στη λίστα.' }; ref = r.nick; }
   const badge = BADGES.indexOf(String(b.badge || '')) >= 0 ? String(b.badge) : '';
   const salt = randHex(8);
-  await db.prepare('INSERT INTO players (nick, nick_lc, pin_salt, pin_hash, status, riot, steam, pubg, dota, ref, badge, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(nick, nick.toLowerCase(), salt, await pinHash(salt, pin), 'pending', clean(b.riot, 30), clean(b.steam, 120), clean(b.pubg, 40), clean(b.dota, 120), ref, badge, Date.now()).run();
+  await db.prepare('INSERT INTO players (nick, nick_lc, pin_salt, pin_hash, status, riot, steam, pubg, dota, ref, badge, fullname, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(nick, nick.toLowerCase(), salt, await pinHash(salt, pin), 'pending', clean(b.riot, 30), clean(b.steam, 120), clean(b.pubg, 40), clean(b.dota, 120), ref, badge, fullname, Date.now()).run();
   return { ok: true, nick };
 }
 
@@ -979,8 +990,9 @@ async function hAdmin(env, b) {
   const done = (o) => { bust(); return Object.assign({ ok: true }, o || {}); };
 
   if (op === 'list') {
+    await ensureFullname(db);
     const [pl, xm, cl, tiers, chs, goals, pcs, S] = await db.batch([
-      db.prepare('SELECT nick, status, riot, steam, pubg, dota, ref, badge, games_open, streak, last_day, created_at FROM players ORDER BY status DESC, nick_lc'),
+      db.prepare('SELECT nick, fullname, status, riot, steam, pubg, dota, ref, badge, games_open, streak, last_day, created_at FROM players ORDER BY status DESC, nick_lc'),
       db.prepare('SELECT nick, xp FROM xp_month WHERE month = ?').bind(c.month),
       db.prepare('SELECT nick, code FROM claims WHERE month = ?').bind(c.month),
       db.prepare('SELECT * FROM tiers ORDER BY n'),

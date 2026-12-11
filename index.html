@@ -2119,6 +2119,7 @@ function vJoin() {
   return '<div class="sect"><div class="k">Season Pass · Εγγραφή</div><h1 style="margin:6px 0 18px">Γράψου</h1>' +
     '<form class="glass form rise" id="jf" autocomplete="off">' +
     '<label>Nickname * <small>(φαίνεται στο leaderboard)</small></label><input class="inp" name="nick" maxlength="20" required autocapitalize="off" spellcheck="false">' +
+    '<label>Ονοματεπώνυμο * <small>(το βλέπει μόνο ο πάγκος, δεν φαίνεται πουθενά δημόσια)</small></label><input class="inp" name="fullname" maxlength="60" required autocomplete="name" placeholder="π.χ. Νίκος Παπαδόπουλος">' +
     '<label>Το σήμα σου <small>(φαίνεται δίπλα στο όνομά σου, το αλλάζεις όποτε θες)</small></label>' +
     '<div class="jbadge"><button type="button" class="pcav" id="jbp" aria-label="Διάλεξε σήμα"><span class="fr" id="jbav">' + jAv('', '') + '</span><span class="ed">🎨</span></button>' +
     '<div class="jbq">' + JQUICK.map(b => '<button type="button" class="opt" data-b="' + esc(b) + '">' + badgeHtml(b) + '</button>').join('') + '<button type="button" class="opt more" id="jbmore">Όλα ›</button></div></div>' +
@@ -2157,6 +2158,8 @@ function bindJoin() {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f).entries()), m = $('#jmsg');
     if (!$('#hasref').checked) d.ref = '';
+    d.fullname = (d.fullname || '').trim().replace(/\s+/g, ' ');
+    if (d.fullname.length < 5 || d.fullname.indexOf(' ') < 0) { m.className = 'msg err'; m.textContent = 'Γράψε όνομα και επώνυμο.'; return; }
     if (!/^\d{4}$/.test(d.pin || '')) { m.className = 'msg err'; m.textContent = 'Το PIN θέλει ακριβώς 4 ψηφία.'; return; }
     if (d.pin !== d.pin2) { m.className = 'msg err'; m.textContent = 'Τα δύο PIN δεν είναι ίδια.'; return; }
     delete d.pin2;

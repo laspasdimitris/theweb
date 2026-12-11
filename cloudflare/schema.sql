@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS players (
   dota        TEXT DEFAULT '',                -- Dota 2: Friend ID ή link Steam προφίλ
   ref         TEXT DEFAULT '',                -- ποιος τον έφερε
   ref_paid    INTEGER NOT NULL DEFAULT 0,     -- δόθηκε το A_FRIEND στον ref
-  badge       TEXT DEFAULT '',                -- σήμα παίκτη (emoji ή px-...), κενό = αρχικά
+  badge       TEXT DEFAULT '',
+  fullname    TEXT DEFAULT '',                -- ονοματεπώνυμο, μόνο για τον πάγκο (όχι δημόσιο)                -- σήμα παίκτη (emoji ή px-...), κενό = αρχικά
   games_open  INTEGER NOT NULL DEFAULT 0,     -- ο πάγκος ξεκλείδωσε αλλαγή λογαριασμών
   streak      INTEGER NOT NULL DEFAULT 0,     -- εβδομάδες στη σειρά με επίσκεψη
   streak_best INTEGER NOT NULL DEFAULT 0,
