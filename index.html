@@ -358,6 +358,45 @@ header:before{height:2px;background:var(--sig);box-shadow:0 0 14px var(--sig)}
 /* battle pass */
 .search{display:flex;gap:8px}
 .pcard{padding:20px;margin-bottom:18px;display:flex;gap:18px;align-items:center}
+/* καρτέλα παίκτη: header με σήμα, όνομα, tier */
+.pc2{display:block;padding:0;overflow:hidden;--tc:#6b6b74;--tg:rgba(255,255,255,.05);border-color:color-mix(in srgb,var(--tc) 55%,transparent)}
+.pc2.tc3,.pc2.tc4{--tc:#b8433d;--tg:rgba(184,67,61,.16)}
+.pc2.tc5,.pc2.tc6{--tc:#e5302b;--tg:rgba(229,48,43,.22)}
+.pc2.tc7{--tc:#ff5a3c;--tg:rgba(255,90,60,.26)}
+.pc2.tc8{--tc:#f2c14e;--tg:rgba(242,193,78,.22)}
+.pch{position:relative;display:flex;gap:16px;align-items:center;padding:20px 20px 18px;background:linear-gradient(115deg,var(--tg),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.03),transparent);border-bottom:1px solid var(--steel)}
+.pcstripe{position:absolute;inset:0 0 auto auto;width:46%;height:100%;pointer-events:none;opacity:.5;background:repeating-linear-gradient(-60deg,transparent 0 10px,color-mix(in srgb,var(--tc) 18%,transparent) 10px 12px);-webkit-mask:linear-gradient(90deg,transparent,#000);mask:linear-gradient(90deg,transparent,#000)}
+.pch:after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tc);box-shadow:0 0 16px var(--tc)}
+.pcav{position:relative;flex:none;appearance:none;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+.pcav .fr{display:block;padding:3px;background:linear-gradient(135deg,var(--tc),color-mix(in srgb,var(--tc) 30%,#000));clip-path:polygon(18% 0,100% 0,100% 82%,82% 100%,0 100%,0 18%);filter:drop-shadow(0 0 10px var(--tg))}
+.pcav .av{display:flex;box-shadow:none}
+.pcav .ed{position:absolute;right:-6px;bottom:-4px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:13px;background:var(--panel2);border:1px solid var(--tc);border-radius:50%;transition:transform .15s}
+.pcav:hover .ed{transform:scale(1.15)}
+.pcn{position:relative;flex:1;min-width:0}
+.pc2 .nick{font-family:var(--hd);font-weight:900;font-style:italic;font-size:34px;line-height:1.05;margin:3px 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.3px}
+.pc2 .nick .hcr{height:.62em}
+.pc2 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pc2 .chips .tier{height:26px;font-size:14px}
+.pc2 .chips .pill small{font-size:.8em;color:var(--mt);font-style:normal}
+.pc2 .chips .pill.fire{color:#ffb34d;border-color:rgba(255,179,77,.35)}
+.pcbp{appearance:none;background:none;border:0;padding:0;margin-top:9px;color:var(--mt);font:600 12px Inter,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pcbp:hover{color:#fff}
+.pcout{position:absolute;top:12px;right:12px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;appearance:none;background:rgba(0,0,0,.35);border:1px solid var(--steel);border-radius:3px;color:var(--mt);cursor:pointer;z-index:1}
+.pcout:hover{color:#fff;border-color:var(--sig)}
+.pcout svg{width:17px;height:17px}
+.pcxp{display:flex;gap:18px;align-items:center;padding:16px 20px 20px}
+.pcxp .info{flex:1;min-width:0}
+.pc2.tc8 .pch .nick .goldn{filter:drop-shadow(0 0 10px rgba(242,193,78,.35))}
+@media(max-width:520px){.pch{padding:16px 14px 14px;gap:12px}.pc2 .av.xl{width:68px;height:68px}.pc2 .av.xl.bd{font-size:40px}.pc2 .nick{font-size:27px;padding-right:34px}.pcxp{padding:14px}.pcxp .ring,.pcxp .ring svg{width:80px;height:80px}.pcxp .ring .t b{font-size:24px}}
+/* επιλογή σήματος στην εγγραφή */
+.jbadge{display:flex;gap:14px;align-items:center;margin:4px 0 6px;--tc:#e5302b;--tg:rgba(229,48,43,.25)}
+.jbadge .av.xl{width:64px;height:64px;font-size:24px}.jbadge .av.xl.bd{font-size:38px}
+.jbq{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.jbq .opt{appearance:none;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid var(--gb2);background:#141417;color:#fff;cursor:pointer;padding:0;font-size:21px;border-radius:3px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.jbq .opt svg{width:60%;height:60%;shape-rendering:crispEdges}
+.jbq .opt:hover{border-color:rgba(229,69,63,.6)}
+.jbq .opt.on{border-color:var(--sig);box-shadow:0 0 0 2px var(--sig) inset;background:#2a1312}
+.jbq .opt.more{width:auto;padding:0 12px;font:700 13px Inter,sans-serif;color:var(--mt)}
 .ring{position:relative;width:96px;height:96px;flex:none}
 .ring svg{width:96px;height:96px;transform:rotate(-90deg)}
 .ring .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--hd);font-weight:800;line-height:1}
@@ -2029,9 +2068,23 @@ function vBp() {
   if (c) {
     const next = T.find(t => t.n === c.tier + 1), cur = T.find(t => t.n === c.tier);
     const base = cur ? cur.pts : 0, pct = next ? Math.round((c.xp - base) / (next.pts - base) * 100) : 100;
-    card = '<div class="glass red pcard rise">' + ring(pct, 'T' + c.tier, 'TIER') + '<div class="info"><div class="pcme">' + av(c.nick, 'lg') + '<button class="btn" id="bpick">🎨 ' + (badgeOf(c.nick) ? 'Άλλαξε σήμα' : 'Διάλεξε σήμα') + '</button></div><div class="row1"><span class="nick">' + nk(c.nick, c.tier) + '</span><span class="pill">#' + (c.rank || '–') + ' από ' + c.total + '</span>' + (c.streak >= 2 ? '<span class="pill" style="color:#ffb34d">🔥 ' + c.streak + ' μέρες</span>' : '') + '<button class="btn" id="forget">Αποσύνδεση</button></div>' +
-      '<div class="num" style="font-size:30px;margin:8px 0 4px">' + nf(c.xp) + ' <span class="muted" style="font-size:16px">XP</span></div>' +
-      '<div class="sm muted">' + (next ? 'Επόμενο: ' + next.emoji + ' <b style="color:#fff">' + esc(next.reward) + '</b> σε <b class="redt">' + nf(next.pts - c.xp) + ' XP</b>' : 'MAX TIER 👑 Είσαι Legend του μήνα!') + '</div></div></div>';
+    const A = (MS && MS.achievements) || [], ach = A.filter(a => a.got).length, tcl = 'tc' + Math.min(c.tier || 0, 8);
+    card = '<div class="glass pcard pc2 ' + tcl + ' rise">' +
+      '<div class="pch"><span class="pcstripe" aria-hidden="true"></span>' +
+        '<button type="button" class="pcav" id="bpick" title="Άλλαξε σήμα" aria-label="Άλλαξε σήμα"><span class="fr">' + av(c.nick, 'xl') + '</span><span class="ed">🎨</span></button>' +
+        '<div class="pcn"><div class="k">' + esc(D.season.name) + ' · Season Pass</div>' +
+          '<div class="nick">' + nk(c.nick, c.tier) + '</div>' +
+          '<div class="chips">' + (c.tier ? '<span class="tier t' + Math.min(c.tier, 8) + '">TIER ' + c.tier + '</span>' : '<span class="pill">Χωρίς tier ακόμα</span>') +
+            '<span class="pill">#' + (c.rank || '–') + ' <small>από ' + c.total + '</small></span>' +
+            (c.streak >= 2 ? '<span class="pill fire">🔥 ' + c.streak + ' μέρες</span>' : '') +
+            (A.length ? '<span class="pill">🏆 ' + ach + '/' + A.length + '</span>' : '') + '</div>' +
+          '<button type="button" class="pcbp" id="bpick2">' + (badgeOf(c.nick) ? 'Άλλαξε σήμα' : '🎨 Διάλεξε σήμα') + '</button>' +
+        '</div>' +
+        '<button type="button" class="pcout" id="forget" title="Αποσύνδεση" aria-label="Αποσύνδεση"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H3"/></svg></button>' +
+      '</div>' +
+      '<div class="pcxp">' + ring(pct, 'T' + c.tier, 'TIER') + '<div class="info">' +
+        '<div class="num" style="font-size:30px;margin:0 0 4px">' + nf(c.xp) + ' <span class="muted" style="font-size:16px">XP</span></div>' +
+        '<div class="sm muted">' + (next ? 'Επόμενο: ' + next.emoji + ' <b style="color:#fff">' + esc(next.reward) + '</b> σε <b class="redt">' + nf(next.pts - c.xp) + ' XP</b>' : 'MAX TIER 👑 Είσαι Legend του μήνα!') + '</div></div></div></div>';
   } else {
     card = loginForm('bpl', 'Μπες στο Season Pass', 'Δες την πρόοδο, τα δώρα και τα στατιστικά σου.');
   }
@@ -2066,6 +2119,10 @@ function vJoin() {
   return '<div class="sect"><div class="k">Season Pass · Εγγραφή</div><h1 style="margin:6px 0 18px">Γράψου</h1>' +
     '<form class="glass form rise" id="jf" autocomplete="off">' +
     '<label>Nickname * <small>(φαίνεται στο leaderboard)</small></label><input class="inp" name="nick" maxlength="20" required autocapitalize="off" spellcheck="false">' +
+    '<label>Το σήμα σου * <small>(φαίνεται δίπλα στο όνομά σου, το αλλάζεις όποτε θες)</small></label>' +
+    '<div class="jbadge"><button type="button" class="pcav" id="jbp" aria-label="Διάλεξε σήμα"><span class="fr" id="jbav">' + jAv('', '') + '</span><span class="ed">🎨</span></button>' +
+    '<div class="jbq">' + JQUICK.map(b => '<button type="button" class="opt" data-b="' + esc(b) + '">' + badgeHtml(b) + '</button>').join('') + '<button type="button" class="opt more" id="jbmore">Όλα ›</button></div></div>' +
+    '<input type="hidden" name="badge" value="">' +
     '<div class="row2"><div><label>PIN 4 ψηφία * <small>(για να μπαίνεις)</small></label><input class="inp pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></div>' +
     '<div><label>Ξανά το PIN *</label><input class="inp pin" name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></div></div>' +
     '<div class="k" style="margin-top:20px">🎮 Λογαριασμοί παιχνιδιών <span class="muted" style="text-transform:none;letter-spacing:0">· προαιρετικά, για αυτόματους πόντους</span></div>' +
@@ -2080,14 +2137,27 @@ function vJoin() {
     '<button class="btn red big" style="width:100%;margin-top:18px" id="jgo">Στείλε αίτηση</button><div class="msg" id="jmsg"></div>' +
     '<p class="sm muted" style="margin-top:10px">Ο πάγκος εγκρίνει την εγγραφή σου την επόμενη φορά που θα έρθεις. Μετά μπαίνεις με το nickname και το PIN σου. Δεν ζητάμε email ή τηλέφωνο.</p></form></div>';
 }
+const JQUICK = ['px-crown', 'px-skull', '🐉', '🦊', '🥷', '🎯', '⚡', '👾'].filter(b => badgeHtml(b));
+function jAv(nick, b) {
+  if (b) return '<span class="av xl bd">' + badgeHtml(b) + '</span>';
+  return av(nick || '?', 'xl');
+}
 function bindJoin() {
   const f = $('#jf'); if (!f) return;
+  const bi = f.elements.badge, nickI = f.elements.nick;
+  const paint = () => { $('#jbav').innerHTML = jAv(nickI.value.trim(), bi.value); f.querySelectorAll('.jbq .opt[data-b]').forEach(x => x.classList.toggle('on', x.dataset.b === bi.value)); };
+  const pick = id => { bi.value = id; paint(); };
+  const open = () => badgePicker({ nick: nickI.value.trim(), cur: bi.value, pick });
+  $('#jbp').onclick = open; $('#jbmore').onclick = open;
+  f.querySelectorAll('.jbq .opt[data-b]').forEach(x => x.onclick = () => pick(x.dataset.b));
+  nickI.addEventListener('input', () => { if (!bi.value) paint(); });
   if (!PL) api('getPlayersList').then(d => { PL = (d && d.players) || []; const dl = $('#plist'); if (dl) dl.innerHTML = PL.map(n => '<option value="' + esc(n) + '">').join(''); }).catch(() => { PL = []; });
   $('#hasref').onchange = e => { $('#refbox').style.display = e.target.checked ? 'block' : 'none'; };
   f.onsubmit = e => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f).entries()), m = $('#jmsg');
     if (!$('#hasref').checked) d.ref = '';
+    if (!d.badge) { m.className = 'msg err'; m.textContent = 'Διάλεξε σήμα πρώτα.'; $('#jbp').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     if (!/^\d{4}$/.test(d.pin || '')) { m.className = 'msg err'; m.textContent = 'Το PIN θέλει ακριβώς 4 ψηφία.'; return; }
     if (d.pin !== d.pin2) { m.className = 'msg err'; m.textContent = 'Τα δύο PIN δεν είναι ίδια.'; return; }
     delete d.pin2;
@@ -2205,24 +2275,27 @@ function render() {
   const fg = $('#forget');
   if (fg) fg.onclick = logout;
   const bk = $('#bpick');
-  if (bk) bk.onclick = badgePicker;
+  if (bk) bk.onclick = () => badgePicker();
+  const bk2 = $('#bpick2');
+  if (bk2) bk2.onclick = () => badgePicker();
   if (view === 'join') bindJoin();
   if (view === 'ci') bindCi();
 }
 
-function badgePicker() {
-  const cur = badgeOf(me), o = (id, inner, cls) => '<button type="button" class="opt' + (cls ? ' ' + cls : '') + (cur === id ? ' on' : '') + '" data-b="' + esc(id) + '">' + inner + '</button>';
+function badgePicker(loc) {
+  const who = loc ? loc.nick : me, cur = loc ? loc.cur : badgeOf(me), o = (id, inner, cls) => '<button type="button" class="opt' + (cls ? ' ' + cls : '') + (cur === id ? ' on' : '') + '" data-b="' + esc(id) + '">' + inner + '</button>';
   const m = document.createElement('div');
   m.className = 'modal'; m.id = 'bpm';
-  m.innerHTML = '<div class="box bpk" role="dialog" aria-label="Διάλεξε σήμα"><div class="k">Το σήμα σου</div><div class="sm muted" style="margin-top:4px">Φαίνεται δίπλα στο όνομά σου στην κατάταξη και στην TV του μαγαζιού.</div>' +
+  m.innerHTML = '<div class="box bpk" role="dialog" aria-label="Διάλεξε σήμα"><div class="k">Το σήμα σου</div><div class="sm muted" style="margin-top:4px">Φαίνεται δίπλα στο όνομά σου στην κατάταξη και στην TV του μαγαζιού.' + (loc ? ' Το αλλάζεις όποτε θες από την καρτέλα σου.' : '') + '</div>' +
     '<h3>🕹️ Pixel</h3><div class="grid">' + BADGE_PX.map(k => o('px-' + k, pxSvg(k))).join('') + '</div>' +
-    '<h3>😎 Emoji</h3><div class="grid">' + BADGE_EMOJI.map(e => o(e, e)).join('') + o('', esc((me || '?').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?'), 'ini') + '</div>' +
+    '<h3>😎 Emoji</h3><div class="grid">' + BADGE_EMOJI.map(e => o(e, e)).join('') + (loc ? '' : o('', esc((who || '?').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?'), 'ini')) + '</div>' +
     '<div class="msg" id="bpmm"></div><button class="btn" style="width:100%;margin-top:14px" id="bpx">Κλείσιμο</button></div>';
   document.body.appendChild(m);
   const close = () => m.remove();
   m.onclick = e => { if (e.target === m) close(); };
   $('#bpx').onclick = close;
   m.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (loc) { loc.pick(b.dataset.b); close(); return; }
     const id = b.dataset.b, msg = $('#bpmm'), prev = meCard.badge;
     m.querySelectorAll('.opt').forEach(x => { x.disabled = true; x.classList.toggle('on', x === b); });
     msg.className = 'msg'; msg.textContent = 'Αποθήκευση…';

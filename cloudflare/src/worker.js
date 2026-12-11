@@ -918,6 +918,16 @@ async function migrateV5(db) {
   ]);
 }
 
+// Ονοματεπώνυμο (11/12): το γράφει ο πάγκος στην έγκριση (επιβεβαίωση ταυτότητας), ποτέ στο public API. Δική του στήλη, χωρίς schema_v.
+let FN_OK = false;
+async function ensureFullname(db) {
+  if (FN_OK) return;
+  try { await db.prepare("ALTER TABLE players ADD COLUMN fullname TEXT DEFAULT ''").run(); } catch (e) { /* υπάρχει ήδη */ }
+  FN_OK = true;
+}
+const FN_RE = /^[\p{L}][\p{L}.'\- ]{3,59}$/u;
+const fnOk = s => FN_RE.test(s) && s.indexOf(' ') > 0;
+
 async function hRegister(env, b) {
   const db = env.DB;
   if (b.hp) return { ok: true, nick: clean(b.nick, 20) }; // honeypot: bot
@@ -927,9 +937,11 @@ async function hRegister(env, b) {
   if (await playerByNick(db, nick)) return { ok: false, msg: 'Αυτό το nickname υπάρχει ήδη. Διάλεξε άλλο.' };
   let ref = '';
   if (b.ref) { const r = await playerByNick(db, b.ref); if (!r || r.status !== 'approved') return { ok: false, msg: 'Δεν βρέθηκε ο φίλος σου στη λίστα.' }; ref = r.nick; }
+  const badge = String(b.badge || '');
+  if (BADGES.indexOf(badge) < 0) return { ok: false, msg: 'Διάλεξε σήμα.' };
   const salt = randHex(8);
-  await db.prepare('INSERT INTO players (nick, nick_lc, pin_salt, pin_hash, status, riot, steam, pubg, dota, ref, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(nick, nick.toLowerCase(), salt, await pinHash(salt, pin), 'pending', clean(b.riot, 30), clean(b.steam, 120), clean(b.pubg, 40), clean(b.dota, 120), ref, Date.now()).run();
+  await db.prepare('INSERT INTO players (nick, nick_lc, pin_salt, pin_hash, status, riot, steam, pubg, dota, ref, badge, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(nick, nick.toLowerCase(), salt, await pinHash(salt, pin), 'pending', clean(b.riot, 30), clean(b.steam, 120), clean(b.pubg, 40), clean(b.dota, 120), ref, badge, Date.now()).run();
   return { ok: true, nick };
 }
 
@@ -972,14 +984,22 @@ async function adminRole(env, key) {
 async function hAdmin(env, b) {
   const role = await adminRole(env, b.key);
   if (!role) return { ok: false, msg: 'Λάθος κωδικός.' };
+  if (b.op === 'setname') { // και το προσωπικό: διόρθωση ονοματεπώνυμου
+    const db = env.DB; await ensureFullname(db);
+    const p = await playerByNick(db, b.nick), fn = clean(b.fullname, 60).replace(/\s+/g, ' ');
+    if (!p) return { ok: false, msg: 'Δεν βρέθηκε ο ' + b.nick };
+    if (!fnOk(fn)) return { ok: false, msg: 'Γράψε όνομα και επώνυμο.' };
+    await db.prepare('UPDATE players SET fullname = ? WHERE nick = ?').bind(fn, p.nick).run(); return { ok: true };
+  }
   if (role !== 'owner' && STAFF_OPS.indexOf(b.op) < 0) return { ok: false, msg: 'Μόνο ο υπεύθυνος μπορεί να το κάνει αυτό.' };
   const db = env.DB, c = clock(Date.now()), op = b.op;
   const P = async () => { const p = await playerByNick(db, b.nick); if (!p) throw new Error('Δεν βρέθηκε ο ' + b.nick); return p; };
   const done = (o) => { bust(); return Object.assign({ ok: true }, o || {}); };
 
   if (op === 'list') {
+    await ensureFullname(db);
     const [pl, xm, cl, tiers, chs, goals, pcs, S] = await db.batch([
-      db.prepare('SELECT nick, status, riot, steam, pubg, dota, ref, badge, games_open, streak, last_day, created_at FROM players ORDER BY status DESC, nick_lc'),
+      db.prepare('SELECT nick, fullname, status, riot, steam, pubg, dota, ref, badge, games_open, streak, last_day, created_at FROM players ORDER BY status DESC, nick_lc'),
       db.prepare('SELECT nick, xp FROM xp_month WHERE month = ?').bind(c.month),
       db.prepare('SELECT nick, code FROM claims WHERE month = ?').bind(c.month),
       db.prepare('SELECT * FROM tiers ORDER BY n'),
@@ -998,7 +1018,13 @@ async function hAdmin(env, b) {
     const apiRecent = (await db.prepare('SELECT day, nick, g, matches, wins, kills, top4, checked, err FROM api_rows ORDER BY checked DESC LIMIT 15').all()).results;
     return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, pcs: pcs.results, settings, hasStaff, happy: happyNow(settings, c), games: { keys, recent: apiRecent } };
   }
-  if (op === 'approve') { const p = await P(); await db.prepare("UPDATE players SET status = 'approved' WHERE nick = ?").bind(p.nick).run(); return done(); }
+  if (op === 'approve') {
+    await ensureFullname(db);
+    const p = await P(), fn = clean(b.fullname, 60).replace(/\s+/g, ' ');
+    if (fn && !fnOk(fn)) return { ok: false, msg: 'Γράψε όνομα και επώνυμο.' };
+    if (p.status === 'pending' && !fn && !p.fullname) return { ok: false, msg: 'Γράψε πρώτα το ονοματεπώνυμο.' };
+    await db.prepare("UPDATE players SET status = 'approved', fullname = ? WHERE nick = ?").bind(fn || p.fullname || '', p.nick).run(); return done();
+  }
   if (op === 'ban') { const p = await P(); await db.batch([db.prepare("UPDATE players SET status = 'banned' WHERE nick = ?").bind(p.nick), db.prepare('DELETE FROM sessions WHERE nick = ?').bind(p.nick)]); return done(); }
   if (op === 'reject') { const p = await P(); if (p.status !== 'pending') return { ok: false, msg: 'Μόνο εκκρεμείς εγγραφές σβήνονται.' }; await db.prepare('DELETE FROM players WHERE nick = ?').bind(p.nick).run(); return done(); }
   if (op === 'pin') {
