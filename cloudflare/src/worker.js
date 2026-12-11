@@ -651,9 +651,11 @@ async function checkinChallenges(env, c, p, streak, st, onlyTime) {
 
 /* ---------------- αυτόματα από τα παιχνίδια (cron κάθε 15') ---------------- */
 // Κλειδιά ως Secrets του Worker: RIOT_KEY (LoL + TFT), STEAM_KEY, PUBG_KEY. Όποιο λείπει, εκείνο το παιχνίδι δεν ελέγχεται. Dota 2 (OpenDota): χωρίς κλειδί.
-// Ελέγχονται μόνο όσοι έκαναν check-in τις τελευταίες 16 ώρες και μετράνε μόνο ματς μετά το check-in (−1 ώρα).
+// Μετράνε μόνο ματς που ξεκίνησαν μετά το πρώτο check-in της μέρας και μέσα σε 10 ώρες από αυτό (WINDOW_MS).
+// Ο έλεγχος συνεχίζει 1 ώρα ακόμα (SESSION_MS), για ματς που ξεκίνησαν μέσα στο παράθυρο και τελείωσαν λίγο μετά.
 // Δωρεάν πλάνο: έως 50 εξωτερικές κλήσεις ανά εκτέλεση, οπότε κάθε φορά κάνουμε λίγες και συνεχίζουμε στο επόμενο τέταρτο.
-const SESSION_MS = 16 * 3600e3, BEFORE_MS = 3600e3, FETCH_BUDGET = 36;
+const WINDOW_MS = 10 * 3600e3, SESSION_MS = WINDOW_MS + 3600e3, BEFORE_MS = 0, FETCH_BUDGET = 36;
+const inWindow = (r, t) => t >= r.from_ts && t <= r.from_ts + WINDOW_MS;
 function httpErr(g, code) {
   if (code === 401 || code === 403) return g === 'CS2' ? 'Κλειστό προφίλ ή λάθος κλειδί (' + code + ')' : g === 'TFT' ? 'Το Riot κλειδί δεν έχει πρόσβαση στο TFT (' + code + ')' : 'Λάθος/ληγμένο κλειδί (' + code + ')';
   if (code === 404) return 'Δεν βρέθηκε ο λογαριασμός';
@@ -698,7 +700,9 @@ async function pollPubg(env, H, rows) {
         const m = await H.get('https://api.pubg.com/shards/steam/matches/' + id, { Accept: 'application/vnd.api+json' });
         if (m.code !== 200) continue;
         r.seen.push(id);
-        if (new Date(m.body.data.attributes.createdAt).getTime() < r.from_ts) { older = true; break; }
+        const mt = new Date(m.body.data.attributes.createdAt).getTime();
+        if (mt < r.from_ts) { older = true; break; }
+        if (!inWindow(r, mt)) continue; // μετά τις 10 ώρες
         const part = (m.body.included || []).find(x => x.type === 'participant' && x.attributes.stats.playerId === d.id);
         if (!part) continue;
         r.matches++; r.kills += Number(part.attributes.stats.kills) || 0;
@@ -733,7 +737,7 @@ async function pollLol(env, H, rows) {
       if (g.code !== 200) continue;
       r.seen.push(id);
       const info = (g.body && g.body.info) || {};
-      if ((info.gameDuration || 0) < 300 || info.gameStartTimestamp < r.from_ts) continue; // remake ή παλιό
+      if ((info.gameDuration || 0) < 300 || !inWindow(r, info.gameStartTimestamp)) continue; // remake ή εκτός 10ώρου
       const me = (info.participants || []).find(x => x.puuid === puuid);
       if (!me) continue;
       r.matches++; r.kills += Number(me.kills) || 0; if (me.win) r.wins++;
@@ -814,7 +818,7 @@ async function pollTft(env, H, rows) {
       if (g.code !== 200) continue;
       r.seen.push(id);
       const info = (g.body && g.body.info) || {};
-      if ((info.game_datetime || 0) < r.from_ts) continue; // παλιό
+      if (!inWindow(r, info.game_datetime || 0)) continue; // εκτός 10ώρου
       const me = (info.participants || []).find(x => x.puuid === puuid);
       if (!me || !me.placement) continue;
       r.matches++;
@@ -856,6 +860,7 @@ async function pollDota(env, H, rows) {
       const id = String(x.match_id);
       if (r.seen.indexOf(id) >= 0) continue;
       if ((x.start_time || 0) * 1000 < r.from_ts) continue; // παλιό, ξανακοιτιέται φθηνά (ίδια κλήση)
+      if (!inWindow(r, (x.start_time || 0) * 1000)) { r.seen.push(id); continue; } // μετά τις 10 ώρες
       if ((x.duration || 0) < 300) { r.seen.push(id); continue; } // remake / εγκατάλειψη στην αρχή
       r.seen.push(id);
       r.matches++; r.kills += Number(x.kills) || 0;
@@ -874,7 +879,7 @@ function deltaUpdate(r, cur) {
 async function pollGames(env, c) {
   const db = env.DB;
   const sess = (await db.prepare("SELECT e.nick, e.day, MIN(e.ts) AS t, p.riot, p.steam, p.pubg, p.dota FROM events e JOIN players p ON p.nick = e.nick WHERE e.kind = 'visit' AND e.ts > ? AND p.status = 'approved' GROUP BY e.nick, e.day").bind(c.now - SESSION_MS).all()).results;
-  if (!sess.length) return { checked: 0, awarded: 0, msg: 'Κανείς δεν έχει κάνει check-in τις τελευταίες 16 ώρες.' };
+  if (!sess.length) return { checked: 0, awarded: 0, msg: 'Κανείς δεν έχει κάνει check-in τις τελευταίες 11 ώρες.' };
   const old = (await db.prepare('SELECT * FROM api_rows WHERE day >= ?').bind(ymd(c.now - 2 * 864e5)).all()).results;
   const byKey = {}; for (const r of old) byKey[r.day + '|' + r.nick + '|' + r.g] = r;
   const work = { PUBG: [], LOL: [], CS2: [], TFT: [], DOTA: [] };
