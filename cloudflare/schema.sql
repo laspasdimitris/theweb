@@ -124,6 +124,12 @@ CREATE TABLE IF NOT EXISTS api_rows (
 );
 CREATE TABLE IF NOT EXISTS idcache (k TEXT PRIMARY KEY, v TEXT);
 
+-- Επιτεύγματα (μόνιμα). Τον φτιάχνει και μόνος του ο Worker (ensureAch, κλειδί ach_v)
+CREATE TABLE IF NOT EXISTS achievements (
+  nick TEXT NOT NULL, id TEXT NOT NULL, ts INTEGER NOT NULL,
+  PRIMARY KEY (nick, id)
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY, value TEXT
 );
