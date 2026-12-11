@@ -18,7 +18,7 @@ export const BADGES = ['🎮', '🕹️', '👾', '🤖', '👽', '👻', '💀'
   '⚔️', '🛡️', '🎯', '💣', '🍗', '🪂', '🔫', '🏹', '🔥', '⚡', '💎', '👑', '🚀', '🏆', '😎', '🤡',
   'px-sword', 'px-heart', 'px-skull', 'px-potion', 'px-slime', 'px-chest', 'px-shield', 'px-aim',
   'px-crown', 'px-pad', 'px-helm', 'px-bolt'];
-// Αποκλειστικά σήματα του Community Goal (πρωτότυπα pixel, δεν είναι στη λίστα επιλογής): τα παίρνει μόνο όποιος τα κέρδισε
+// Εμβλήματα του Community Goal (πρωτότυπα pixel): μένουν μόνιμα στην καρτέλα όποιου τα κέρδισε. ΔΕΝ είναι σήματα (δεν επιλέγονται)
 export const XBADGES = ['xp-snow', 'xp-star', 'xp-gift', 'xp-cup', 'xp-medal', 'xp-sun', 'xp-leaf', 'xp-gem'];
 
 /* ---------------- χρόνος (ώρα Αθήνας) ---------------- */
@@ -221,7 +221,7 @@ async function publicOut(env) {
 }
 
 /* ---------------- έπαθλο Community Goal ---------------- */
-// Κάθε goal έχει: hours (δωρεάν ώρες, τις δίνει ο πάγκος) και xbadge/xname (αποκλειστικό σήμα).
+// Κάθε goal έχει: hours (δωρεάν ώρες, τις δίνει ο πάγκος) και xbadge/xname (έμβλημα στην καρτέλα του παίκτη).
 // Τα παίρνει όποιος έκανε τουλάχιστον 1 challenge (ή bounty) μέσα στις μέρες του goal, ΑΝ πιαστεί ο στόχος.
 // Όταν πιαστεί, κρατιέται αντίγραφο στο goal_wins, ώστε να μη χαθεί όταν μπει το goal του επόμενου μήνα.
 // Δικό του κλειδί goal_v (όχι schema_v).
@@ -1007,10 +1007,7 @@ async function hBadge(env, b) {
   const db = env.DB, p = await playerByTok(db, b.tok);
   if (!p) return { ok: false, error: 'LOGIN' };
   const badge = String(b.badge || '');
-  if (badge && BADGES.indexOf(badge) < 0) {
-    const ok = XBADGES.indexOf(badge) >= 0 && (await ensureGoals(db), (await winsOf(db, p.nick)).some(w => w.xbadge === badge));
-    if (!ok) return { ok: false, msg: XBADGES.indexOf(badge) >= 0 ? 'Αυτό το σήμα το παίρνουν μόνο όσοι το κέρδισαν.' : 'Άκυρο σήμα.' };
-  }
+  if (badge && BADGES.indexOf(badge) < 0) return { ok: false, msg: 'Άκυρο σήμα.' };
   await db.prepare('UPDATE players SET badge = ? WHERE nick = ?').bind(badge, p.nick).run();
   bust();
   return { ok: true, badge };
@@ -1258,6 +1255,7 @@ async function handle(req, env) {
       const cd = await card(env.DB, p, clock(Date.now())); delete cd._completions; delete cd.claimed;
       await ensureAch(env.DB);
       cd.achievements = (await env.DB.prepare('SELECT id, ts FROM achievements WHERE nick = ? ORDER BY ts').bind(p.nick).all()).results.map(r => { const a = ACH.find(x => x[0] === r.id); return a ? { id: r.id, em: a[1], name: a[2], got: r.ts } : null; }).filter(Boolean);
+      cd.emblems = (await winsOf(env.DB, p.nick)).filter(w => w.xbadge).map(w => ({ id: w.xbadge, name: w.xname || w.title }));
       return json(cd);
     }
     return json({ ok: true, service: 'theweb-season', time: Date.now() });

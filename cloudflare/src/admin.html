@@ -137,14 +137,14 @@ function vPend() {
     '<tr><td><b>' + esc(p.nick) + '</b><input data-fn="' + esc(p.nick) + '" value="' + esc(p.fullname || '') + '" placeholder="Ονοματεπώνυμο *" maxlength="60" style="display:block;margin-top:6px;width:100%;min-width:190px"></td><td class="muted">' + [p.riot, p.steam, p.pubg, p.dota && 'Dota: ' + p.dota].filter(Boolean).map(esc).join('<br>') + '</td><td>' + esc(p.ref) + '</td><td class="muted">' + new Date(p.created_at).toLocaleString('el-GR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</td>' +
     '<td><div class="row"><button class="btn red sm" data-a="approve" data-n="' + esc(p.nick) + '">Έγκριση</button><button class="btn sm" data-a="reject" data-n="' + esc(p.nick) + '">Απόρριψη</button></div></td></tr>').join('') + '</table></div>';
 }
-// Αποκλειστικά σήματα Community Goal (ίδια λίστα με worker XBADGES και site XPX)
+// Εμβλήματα Community Goal (ίδια λίστα με worker XBADGES και site XPX)
 const XB = { 'xp-snow': '❄️ Χιονονιφάδα', 'xp-star': '⭐ Αστέρι', 'xp-gift': '🎁 Δώρο', 'xp-cup': '🏆 Κύπελλο', 'xp-medal': '🏅 Μετάλλιο', 'xp-sun': '☀️ Ήλιος', 'xp-leaf': '🍃 Φύλλο', 'xp-gem': '💎 Πετράδι' };
 const gwOf = k => (D.gwins || []).find(w => w.gkey === k);
 function gwCard() {
   const W = D.gwins || [];
   if (!W.length) return '';
   return '<div class="card"><h3>🌍 Community Goal: το πιάσαμε!</h3>' + W.map(w => '<p style="margin:4px 0"><b>' + esc(w.title) + '</b>: <b>+' + w.hours + ' ώρες δωρεάν</b> σε όποιον έκανε έστω 1 challenge. <span class="pill">' + w.done + ' / ' + w.n + ' παραδόθηκαν</span></p>').join('') +
-    '<p class="muted" style="margin-bottom:0">Στη στήλη «Δώρα» πάτα το κουμπί 🌍 όταν δώσεις τις ώρες στον παίκτη.' + (W.some(w => w.xbadge) ? ' Το σήμα μπαίνει μόνο του στο προφίλ τους.' : '') + '</p></div>';
+    '<p class="muted" style="margin-bottom:0">Στη στήλη «Δώρα» πάτα το κουμπί 🌍 όταν δώσεις τις ώρες στον παίκτη.' + (W.some(w => w.xbadge) ? ' Το έμβλημα μπαίνει μόνο του στην καρτέλα τους.' : '') + '</p></div>';
 }
 function vPl() {
   const L = D.players.filter(p => p.status !== 'pending' && (!q || (p.nick + ' ' + (p.fullname || '')).toLowerCase().includes(q.toLowerCase())));
@@ -226,8 +226,8 @@ function vSet() {
       '<label>Έως (μαζί)<input name="to" type="date" value="' + dIn(g.to_ts) + '"></label>' +
       '<p class="muted" style="flex-basis:100%;margin:6px 0 -4px"><b>Έπαθλο αν το πιάσουμε</b>: το παίρνει όποιος κάνει τουλάχιστον 1 challenge μέσα στις μέρες του στόχου.</p>' +
       '<label>Δωρεάν ώρες<input name="hours" type="number" min="0" max="24" value="' + (g.hours || 0) + '" style="width:90px"></label>' +
-      '<label>Αποκλειστικό σήμα<select name="xbadge"><option value="">χωρίς σήμα</option>' + Object.keys(XB).map(k => '<option value="' + k + '"' + (g.xbadge === k ? ' selected' : '') + '>' + XB[k] + '</option>').join('') + '</select></label>' +
-      '<label style="flex:1;min-width:160px">Όνομα σήματος<input name="xname" maxlength="30" placeholder="π.χ. Φεβρουάριος 2027" value="' + esc(g.xname || '') + '" style="width:100%"></label>' +
+      '<label>Έμβλημα στην καρτέλα<select name="xbadge"><option value="">χωρίς έμβλημα</option>' + Object.keys(XB).map(k => '<option value="' + k + '"' + (g.xbadge === k ? ' selected' : '') + '>' + XB[k] + '</option>').join('') + '</select></label>' +
+      '<label style="flex:1;min-width:160px">Όνομα εμβλήματος<input name="xname" maxlength="30" placeholder="π.χ. Φεβρουάριος 2027" value="' + esc(g.xname || '') + '" style="width:100%"></label>' +
       '<label style="flex:3;min-width:240px">Κάτι ακόμα (προαιρετικό κείμενο)<input name="reward" value="' + esc(g.reward) + '" style="width:100%"></label>' +
       '<label class="row" style="flex-basis:100%"><input name="reset" type="checkbox" checked style="display:inline;margin:0"> μηδένισε την πρόοδο (τώρα: ' + g.progress + ')</label>' +
       '<button class="btn red">Αποθήκευση</button></form></div>' +
@@ -295,7 +295,7 @@ function bind() {
     const [y1, m1, d1] = d(f.from), [y2, m2, d2] = d(f.to), old = D.goals[D.goals.length - 1];
     const goal = { title: f.title.trim(), target: Number(f.target), reward: f.reward.trim(), hours: Number(f.hours) || 0, xbadge: f.xbadge || '', xname: (f.xname || '').trim(), from_ts: new Date(y1, m1 - 1, d1).getTime(), to_ts: new Date(y2, m2 - 1, d2 + 1).getTime() - 1, progress: f.reset || !old ? 0 : old.progress };
     if (!goal.title || !goal.target || goal.to_ts <= goal.from_ts) return toast('⚠️ Συμπλήρωσε τίτλο, στόχο και σωστές ημερομηνίες');
-    if (goal.xbadge && !goal.xname) return toast('⚠️ Γράψε όνομα για το σήμα (π.χ. ' + goal.title + ')');
+    if (goal.xbadge && !goal.xname) return toast('⚠️ Γράψε όνομα για το έμβλημα (π.χ. ' + goal.title + ')');
     await act('config', { goals: [goal] }, 'Goal αποθηκεύτηκε');
   };
   const hf = $('#hform'); if (hf) hf.onsubmit = async e => {

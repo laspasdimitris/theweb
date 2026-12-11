@@ -248,8 +248,10 @@ header:before{height:2px;background:var(--sig);box-shadow:0 0 14px var(--sig)}
 .gxb .ic{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:#1d1d22;border:1px solid rgba(242,193,78,.7);box-shadow:0 0 10px rgba(242,193,78,.35)}
 .gxb .ic svg{width:70%;height:70%;shape-rendering:crispEdges}
 .tvgoal .gxb .ic{width:1.5em;height:1.5em}
-.bpk .opt.xb{border-color:rgba(242,193,78,.7);box-shadow:0 0 12px rgba(242,193,78,.25)}
-.bpk .opt.lock{opacity:.35;filter:grayscale(1);cursor:not-allowed}
+.embl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.embl .em1{display:inline-flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border:1px solid rgba(242,193,78,.6);background:rgba(242,193,78,.08);font-size:12px;font-weight:700;color:#f2c14e;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.embl .em1 .ic{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;background:#1d1d22;border:1px solid rgba(242,193,78,.7)}
+.embl .em1 .ic svg{width:72%;height:72%;shape-rendering:crispEdges}
 .gwin{margin-top:14px;padding:12px 14px;border:1px solid rgba(242,193,78,.5);background:rgba(242,193,78,.07);border-radius:12px;display:flex;gap:12px;align-items:center;font-size:14px}
 .gwin .ic{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#1d1d22;border:1px solid rgba(242,193,78,.7)}
 .gwin .ic svg{width:70%;height:70%;shape-rendering:crispEdges}
@@ -1907,7 +1909,7 @@ const PX = {
   bolt: ['....GG', '...GG.', '..GG..', '.GGGG.', '...GG.', '..GG..', '.GG...', 'GG....']
 };
 const BADGE_PX = Object.keys(PX);
-/* Αποκλειστικά σήματα Community Goal (πρωτότυπα pixel). Δεν μπαίνουν στη λίστα επιλογής: μόνο όποιος τα κέρδισε. */
+/* Εμβλήματα Community Goal (πρωτότυπα pixel). Δεν είναι σήματα: μένουν μόνιμα στην καρτέλα όποιου τα κέρδισε. */
 const XPX = {
   snow: ['....C....', '.C..C..C.', '..C.C.C..', '...CWC...', 'CCCCWCCCC', '...CWC...', '..C.C.C..', '.C..C..C.', '....C....'],
   star: ['....G....', '....G....', '...GGG...', 'GGGGGGGGG', '.GGGGGGG.', '..GGGGG..', '..GG.GG..', '.GG...GG.', '.G.....G.'],
@@ -1984,11 +1986,11 @@ function shell(inner) {
     '<nav class="bnav glass">' + TABS.map(t => '<button data-v="' + t[0] + '" class="' + (view === t[0] ? 'on' : '') + '">' + IC[t[0]] + '<span>' + t[1].replace('Hall of Fame', 'HoF').replace('Battle Pass', 'Pass') + '</span></button>').join('') + '</nav>';
 }
 
-// Το έπαθλο του goal: ώρες + αποκλειστικό σήμα + προαιρετικό κείμενο
+// Το έπαθλο του goal: ώρες + έμβλημα στην καρτέλα + προαιρετικό κείμενο
 function goalRwd(g) {
   const parts = [];
   if (g.hours) parts.push('+' + g.hours + ' ώρες δωρεάν');
-  if (g.xbadge) parts.push('<span class="gxb"><span class="ic">' + badgeHtml(g.xbadge) + '</span>σήμα «' + esc(g.xname || g.title) + '»</span>');
+  if (g.xbadge) parts.push('<span class="gxb"><span class="ic">' + badgeHtml(g.xbadge) + '</span>έμβλημα «' + esc(g.xname || g.title) + '»</span>');
   if (g.reward) parts.push(esc(g.reward));
   return parts.join(' + ');
 }
@@ -2095,7 +2097,7 @@ function ring(pct, label, sub) {
 function winsHtml() {
   const W = (meCard && MS && MS.wins) || [];
   return W.map(w => '<div class="gwin rise"><span class="ic">' + (w.xbadge ? badgeHtml(w.xbadge) : '🌍') + '</span><div><div class="k" style="color:#f2c14e">🌍 Community Goal · ' + esc(w.title) + '</div>' +
-    (w.xbadge ? '<div>Κέρδισες το σήμα <b>«' + esc(w.xname || w.title) + '»</b>' + (badgeOf(meCard.nick) === w.xbadge ? ' (το φοράς ✓)' : ': διάλεξέ το από το 🎨') + '</div>' : '') +
+    (w.xbadge ? '<div>Κέρδισες το έμβλημα <b>«' + esc(w.xname || w.title) + '»</b>: μένει για πάντα στην καρτέλα σου.</div>' : '') +
     (w.hours ? '<div>' + (w.claimed ? '✓ Πήρες τις <b>' + w.hours + ' δωρεάν ώρες</b>' : '🎁 <b>+' + w.hours + ' ώρες δωρεάν</b>: ζήτα τες στον πάγκο!') + '</div>' : '') + '</div></div>').join('');
 }
 function vBp() {
@@ -2113,7 +2115,7 @@ function vBp() {
           '<div class="chips">' + (c.tier ? '<span class="tier t' + Math.min(c.tier, 8) + '">TIER ' + c.tier + '</span>' : '<span class="pill">Χωρίς tier ακόμα</span>') +
             '<span class="pill">#' + (c.rank || '–') + ' <small>από ' + c.total + '</small></span>' +
             (c.streak >= 2 ? '<span class="pill fire">🔥 ' + c.streak + ' μέρες</span>' : '') +
-            (A.length ? '<span class="pill">🏆 ' + ach + '/' + A.length + '</span>' : '') + '</div>' +
+            (A.length ? '<span class="pill">🏆 ' + ach + '/' + A.length + '</span>' : '') + '</div>' + emblemsHtml() +
           '<button type="button" class="pcbp" id="bpick2">' + (badgeOf(c.nick) ? 'Άλλαξε σήμα' : '🎨 Διάλεξε σήμα') + '</button>' +
         '</div>' +
         '<button type="button" class="pcout" id="forget" title="Αποσύνδεση" aria-label="Αποσύνδεση"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H3"/></svg></button>' +
@@ -2319,20 +2321,16 @@ function render() {
   if (view === 'ci') bindCi();
 }
 
-// Αποκλειστικά σήματα: όσα κέρδισε (ανοιχτά) + του τρέχοντος goal κλειδωμένο αν δεν το έχει ακόμα
-function xbHtml(loc, o) {
-  if (loc) return '';
-  const W = ((MS && MS.wins) || []).filter(w => w.xbadge), have = W.map(w => w.xbadge), g = D && D.goal;
-  let h = W.map(w => o(w.xbadge, badgeHtml(w.xbadge), 'xb').replace('<button', '<button title="' + esc(w.xname || w.title) + '"')).join('');
-  if (g && g.xbadge && have.indexOf(g.xbadge) < 0 && g.status !== 'ended') h += '<button type="button" class="opt xb lock" title="' + esc(g.xname || g.title) + '">' + badgeHtml(g.xbadge) + '</button>';
-  return h ? '<h3>⭐ Αποκλειστικά</h3><div class="grid">' + h + '</div>' : '';
+// Εμβλήματα Community Goal στην καρτέλα (μόνιμα, μαζεύονται από μήνα σε μήνα)
+function emblemsHtml() {
+  const W = ((MS && MS.wins) || []).filter(w => w.xbadge);
+  return W.length ? '<div class="embl">' + W.map(w => '<span class="em1" title="Community Goal: ' + esc(w.title) + '"><span class="ic">' + badgeHtml(w.xbadge) + '</span>' + esc(w.xname || w.title) + '</span>').join('') + '</div>' : '';
 }
 function badgePicker(loc) {
   const who = loc ? loc.nick : me, cur = loc ? loc.cur : badgeOf(me), o = (id, inner, cls) => '<button type="button" class="opt' + (cls ? ' ' + cls : '') + (cur === id ? ' on' : '') + '" data-b="' + esc(id) + '">' + inner + '</button>';
   const m = document.createElement('div');
   m.className = 'modal'; m.id = 'bpm';
   m.innerHTML = '<div class="box bpk" role="dialog" aria-label="Διάλεξε σήμα"><div class="k">Το σήμα σου</div><div class="sm muted" style="margin-top:4px">Φαίνεται δίπλα στο όνομά σου στην κατάταξη και στην TV του μαγαζιού.' + (loc ? ' Το αλλάζεις όποτε θες από την καρτέλα σου.' : '') + '</div>' +
-    xbHtml(loc, o) +
     '<h3>🕹️ Pixel</h3><div class="grid">' + BADGE_PX.map(k => o('px-' + k, pxSvg(k))).join('') + '</div>' +
     '<h3>😎 Emoji</h3><div class="grid">' + BADGE_EMOJI.map(e => o(e, e)).join('') + (loc ? '' : o('', esc((who || '?').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?'), 'ini')) + '</div>' +
     '<div class="msg" id="bpmm"></div><button class="btn" style="width:100%;margin-top:14px" id="bpx">Κλείσιμο</button></div>';
@@ -2341,7 +2339,6 @@ function badgePicker(loc) {
   m.onclick = e => { if (e.target === m) close(); };
   $('#bpx').onclick = close;
   m.querySelectorAll('.opt').forEach(b => b.onclick = () => {
-    if (b.classList.contains('lock')) { const mm = $('#bpmm'); mm.className = 'msg'; mm.textContent = '🔒 Το παίρνουν όσοι κάνουν 1+ challenge, αν πιάσουμε το Community Goal.'; return; }
     if (loc) { loc.pick(b.dataset.b); close(); return; }
     const id = b.dataset.b, msg = $('#bpmm'), prev = meCard.badge;
     m.querySelectorAll('.opt').forEach(x => { x.disabled = true; x.classList.toggle('on', x === b); });
