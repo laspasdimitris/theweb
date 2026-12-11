@@ -212,6 +212,95 @@ async function card(db, p, c, tiers) {
   };
 }
 
+/* ---------------- επιτεύγματα (μόνιμα, δεν μηδενίζονται με τον μήνα) ---------------- */
+// Δίνονται μόνα τους από δεδομένα που ήδη υπάρχουν. Δικός τους πίνακας + δικό κλειδί ach_v (όχι schema_v).
+// [id, emoji, όνομα, περιγραφή, μέτρηση, στόχος, στο live feed]
+const ACH = [
+  ['V1', '🎮', 'Πρώτο check-in', 'Η πρώτη σου επίσκεψη στο Season Pass.', 'visits', 1, 0],
+  ['V10', '🪑', 'Θαμώνας', '10 επισκέψεις στο μαγαζί.', 'visits', 10, 1],
+  ['V50', '🏠', 'Σαν στο σπίτι σου', '50 επισκέψεις στο μαγαζί.', 'visits', 50, 1],
+  ['V100', '💯', 'Εκατοστάρης', '100 επισκέψεις στο μαγαζί.', 'visits', 100, 1],
+  ['S4', '🔥', 'Ένας μήνας σερί', 'Check-in 4 εβδομάδες στη σειρά.', 'streak', 4, 1],
+  ['S8', '☄️', 'Δύο μήνες σερί', 'Check-in 8 εβδομάδες στη σειρά.', 'streak', 8, 1],
+  ['S16', '🌋', 'Ασταμάτητος', 'Check-in 16 εβδομάδες στη σειρά.', 'streak', 16, 1],
+  ['EARLY', '🌅', 'Πρωινός τύπος', '5 check-in πριν τις 12:00.', 'early', 5, 1],
+  ['NIGHT', '🦉', 'Νυχτοπούλι', '5 check-in μετά τις 23:00.', 'night', 5, 1],
+  ['C10', '🎯', 'Σε φόρμα', '10 challenges ολοκληρωμένα.', 'chall', 10, 1],
+  ['C50', '🏹', 'Σκοπευτής', '50 challenges ολοκληρωμένα.', 'chall', 50, 1],
+  ['C100', '🧠', 'Μηχανή', '100 challenges ολοκληρωμένα.', 'chall', 100, 1],
+  ['B10', '⚡', 'Κυνηγός bounty', '10 bounties της ημέρας.', 'bounty', 10, 1],
+  ['G_TFT', '👑', 'Πρώτος σε TFT', 'Βγήκες 1ος σε ματς TFT στο μαγαζί.', 'TFT.wins', 1, 1],
+  ['G_PUBG', '🍗', 'Chicken dinner', 'Νίκη σε PUBG στο μαγαζί.', 'PUBG.wins', 1, 1],
+  ['G_LOL', '⚔️', 'Άρχοντας του Rift', '10 νίκες σε LoL στο μαγαζί.', 'LOL.wins', 10, 1],
+  ['G_CS2', '💣', 'Clutch king', '10 νίκες σε CS2 στο μαγαζί.', 'CS2.wins', 10, 1],
+  ['G_DOTA', '🛡️', 'Ancient breaker', '10 νίκες σε Dota 2 στο μαγαζί.', 'DOTA.wins', 10, 1],
+  ['K500', '💀', 'Θεριστής', '500 kills στο μαγαζί (όλα τα παιχνίδια).', 'kills', 500, 1],
+  ['M100', '🕹️', 'Grinder', '100 ματς στο μαγαζί (όλα τα παιχνίδια).', 'matches', 100, 1],
+  ['F1', '🤝', 'Έφερε φίλο', 'Ένας φίλος σου γράφτηκε και ήρθε.', 'friends', 1, 1],
+  ['F3', '👥', 'Η παρέα', '3 φίλοι σου γράφτηκαν και ήρθαν.', 'friends', 3, 1],
+  ['TOUR', '🏁', 'Τουρνουάς', 'Πήρες πόντους σε τουρνουά του μαγαζιού.', 'tour', 1, 1],
+  ['LEGEND', '💎', 'Legend', 'Έφτασες το τελευταίο tier σε έναν μήνα.', 'legend', 1, 1],
+  ['PODIUM', '🥉', 'Βάθρο', 'Top 3 του μήνα στο Hall of Fame.', 'podium', 1, 1],
+  ['CHAMP', '🥇', 'Πρωταθλητής μήνα', '1η θέση του μήνα στο Hall of Fame.', 'champ', 1, 1]
+];
+let ACH_READY = false;
+async function ensureAch(db) {
+  if (ACH_READY) return;
+  const v = await db.prepare("SELECT value FROM settings WHERE key = 'ach_v'").first().catch(() => null);
+  if (!v || Number(v.value) < 1) {
+    await db.batch([
+      db.prepare('CREATE TABLE IF NOT EXISTS achievements (nick TEXT NOT NULL, id TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (nick, id))'),
+      db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('ach_v', '1')")
+    ]);
+  }
+  ACH_READY = true;
+}
+// Υπολογίζει πρόοδο, γράφει όσα ξεκλειδώθηκαν τώρα (και τα βάζει στο live feed). Επιστρέφει { list, fresh }.
+async function checkAch(env, p, c, tiers) {
+  const db = env.DB;
+  await ensureAch(db);
+  tiers = tiers || await getTiers(db);
+  const top = tiers.length ? Math.max(...tiers.map(t => t.pts)) : 0;
+  const [kindR, visR, totR, gsR, xmR, hofR, haveR] = await db.batch([
+    db.prepare('SELECT kind, COUNT(*) AS n FROM events WHERE nick = ? GROUP BY kind').bind(p.nick),
+    db.prepare("SELECT ts FROM events WHERE nick = ? AND kind = 'visit'").bind(p.nick),
+    db.prepare('SELECT completions FROM totals WHERE nick = ?').bind(p.nick),
+    db.prepare('SELECT g, SUM(wins) AS wins, SUM(kills) AS kills, SUM(matches) AS matches FROM game_stats WHERE nick = ? GROUP BY g').bind(p.nick),
+    db.prepare('SELECT MAX(xp) AS xp FROM xp_month WHERE nick = ?').bind(p.nick),
+    db.prepare('SELECT p1, p2, p3 FROM hof WHERE p1 = ?1 OR p2 = ?1 OR p3 = ?1').bind(p.nick),
+    db.prepare('SELECT id, ts FROM achievements WHERE nick = ?').bind(p.nick)
+  ]);
+  const k = {}; for (const r of kindR.results) k[r.kind] = r.n;
+  let early = 0, night = 0;
+  for (const r of visR.results) { const h = parts(r.ts).h; if (h >= 6 && h < 12) early++; if (h >= 23 || h < 5) night++; }
+  const S = { visits: k.visit || 0, streak: p.streak_best || 0, early, night, chall: (totR.results[0] || {}).completions || 0, bounty: k.bounty || 0, friends: k.friend || 0, tour: k.tournament || 0, kills: 0, matches: 0 };
+  for (const r of gsR.results) { S[r.g + '.wins'] = r.wins || 0; S.kills += r.kills || 0; S.matches += r.matches || 0; }
+  S.legend = top > 0 && ((xmR.results[0] || {}).xp || 0) >= top ? 1 : 0;
+  S.podium = hofR.results.length ? 1 : 0;
+  S.champ = hofR.results.some(h => h.p1 === p.nick) ? 1 : 0;
+  const have = {}; for (const r of haveR.results) have[r.id] = r.ts;
+  const st = [], fresh = [], feed = [];
+  const list = ACH.map(a => {
+    const cur = S[a[4]] || 0, o = { id: a[0], em: a[1], name: a[2], desc: a[3], cur: Math.min(cur, a[5]), need: a[5], got: have[a[0]] || 0 };
+    if (!o.got && cur >= a[5]) {
+      o.got = c.now; fresh.push(o);
+      st.push(db.prepare('INSERT OR IGNORE INTO achievements (nick, id, ts) VALUES (?,?,?)').bind(p.nick, a[0], c.now));
+      if (a[6]) feed.push(a);
+    }
+    return o;
+  });
+  // Στο live feed χωρίς XP (kind 'ach', κενό ref_id: δεν μετράει πουθενά αλλού). Πολλά μαζί = μία γραμμή, για να μη γεμίζει το feed.
+  const ev = (em, txt) => db.prepare("INSERT INTO events (nick, ts, month, week, day, kind, ref_id, pts, em, txt, goal) VALUES (?,?,?,?,?,'ach','',0,?,?,0)").bind(p.nick, c.now, c.month, c.week, c.day, em, txt);
+  if (feed.length > 2) st.push(ev('🏅', 'ξεκλείδωσε ' + feed.length + ' επιτεύγματα'));
+  else for (const a of feed) st.push(ev(a[1], 'ξεκλείδωσε το επίτευγμα «' + a[2] + '»'));
+  if (st.length) { await db.batch(st); bust(); }
+  return { list, fresh };
+}
+async function checkAchNicks(env, c, nicks) {
+  const tiers = await getTiers(env.DB);
+  for (const n of nicks) { const p = await playerByNick(env.DB, n); if (p && p.status === 'approved') await checkAch(env, p, c, tiers); }
+}
+
 /* ---------------- handlers ---------------- */
 async function hLogin(env, b) {
   const db = env.DB, p = await playerByNick(db, b.nick), now = Date.now();
@@ -253,7 +342,8 @@ async function hMe(env, b) {
     return { g, name: GAME_NAMES[g], m, a };
   });
   const comp = cd._completions; delete cd._completions;
-  return { card: cd, challenges: { m: comp, a: (totR.results[0] || { completions: 0 }).completions }, streak: { now: cd.streak, best: p.streak_best }, games, linked, gamesOpen: !!p.games_open };
+  const ach = await checkAch(env, p, c);
+  return { achievements: ach.list, card: cd, challenges: { m: comp, a: (totR.results[0] || { completions: 0 }).completions }, streak: { now: cd.streak, best: p.streak_best }, games, linked, gamesOpen: !!p.games_open };
 }
 
 async function hCheckin(env, b) {
@@ -295,7 +385,9 @@ async function hCheckin(env, b) {
   await db.batch(st);
   bust();
   const xm = await db.prepare('SELECT xp FROM xp_month WHERE nick = ? AND month = ?').bind(p.nick, c.month).first();
-  return { ok: true, msg: '+' + vp + ' XP για την επίσκεψη.' + extra.map(x => ' ' + x.emoji + ' ' + x.title + ' +' + x.pts + '!').join('') + ' Καλό παιχνίδι!', xp: xm ? xm.xp : vp };
+  // Επιτεύγματα: με το νέο streak_best (το p είναι από πριν το check-in)
+  const ach = await checkAch(env, Object.assign({}, p, { streak_best: Math.max(p.streak_best || 0, streak) }), c).catch(e => { console.error(e); return { fresh: [] }; });
+  return { ok: true, msg: '+' + vp + ' XP για την επίσκεψη.' + extra.map(x => ' ' + x.emoji + ' ' + x.title + ' +' + x.pts + '!').join('') + ach.fresh.map(a => ' 🏅 Νέο επίτευγμα: ' + a.em + ' ' + a.name + '!').join('') + ' Καλό παιχνίδι!', xp: xm ? xm.xp : vp, newAch: ach.fresh };
 }
 
 /* ---------------- challenges: σειρά εβδομάδων, bounty, κανόνες (όπως στο Apps Script) ---------------- */
@@ -628,6 +720,7 @@ async function pollGames(env, c) {
     await db.batch(st);
   }
   const awarded = await awardApi(env, c, [...new Set(sess.map(s => s.nick))]);
+  if (done.length || awarded) await checkAchNicks(env, c, [...new Set(sess.map(s => s.nick))]).catch(e => console.error(e));
   if (awarded) bust();
   return { checked: done.length, awarded, calls: H.n };
 }
@@ -844,6 +937,7 @@ async function hAdmin(env, b) {
     if (!pts) return { ok: false, msg: 'Βάλε πόντους.' };
     const kind = b.kind === 'tournament' ? 'tournament' : b.kind === 'challenge' ? 'challenge' : 'manual';
     await db.batch(awardStmts(db, c, p.nick, kind, pts, { em: kind === 'tournament' ? '🏆' : '⭐', txt: clean(b.txt, 80) || (kind === 'tournament' ? 'τουρνουά' : 'bonus από τον πάγκο'), ref_id: clean(b.ref_id, 40), goal: kind === 'tournament' || !!b.goal }));
+    await checkAch(env, await P(), c).catch(e => console.error(e));
     return done();
   }
   if (op === 'claim') { const p = await P(); await db.prepare('INSERT OR IGNORE INTO claims (nick, month, code, ts) VALUES (?,?,?,?)').bind(p.nick, c.month, 'TIER_' + Number(b.n), c.now).run(); return done(); }
@@ -878,7 +972,7 @@ async function hAdmin(env, b) {
   }
   if (op === 'export') {
     const out = {};
-    for (const t of ['players', 'events', 'claims', 'tiers', 'challenges', 'goals', 'pcs', 'hof', 'game_stats', 'api_rows', 'settings']) out[t] = (await db.prepare('SELECT * FROM ' + t).all()).results;
+    for (const t of ['players', 'events', 'claims', 'tiers', 'challenges', 'goals', 'pcs', 'hof', 'game_stats', 'api_rows', 'settings', 'achievements']) out[t] = (await db.prepare('SELECT * FROM ' + t).all()).results;
     out.settings = out.settings.filter(r => r.key !== 'staff_key_hash');
     for (const p of out.players) { delete p.pin_hash; delete p.pin_salt; }
     return { ok: true, at: c.now, data: out };
@@ -910,6 +1004,8 @@ async function handle(req, env) {
       const p = await playerByNick(env.DB, q.get('nick'));
       if (!p || p.status !== 'approved') return json({ notFound: true });
       const cd = await card(env.DB, p, clock(Date.now())); delete cd._completions; delete cd.claimed;
+      await ensureAch(env.DB);
+      cd.achievements = (await env.DB.prepare('SELECT id, ts FROM achievements WHERE nick = ? ORDER BY ts').bind(p.nick).all()).results.map(r => { const a = ACH.find(x => x[0] === r.id); return a ? { id: r.id, em: a[1], name: a[2], got: r.ts } : null; }).filter(Boolean);
       return json(cd);
     }
     return json({ ok: true, service: 'theweb-season', time: Date.now() });

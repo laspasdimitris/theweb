@@ -279,6 +279,15 @@ header:before{height:2px;background:var(--sig);box-shadow:0 0 14px var(--sig)}
 .lb .nm{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pin{letter-spacing:10px;font-family:var(--hd);font-size:22px;text-align:center}
 .stg{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.achg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.ach{background:rgba(0,0,0,.35);border:1px solid var(--gb);border-radius:12px;padding:10px 8px 9px;text-align:center;position:relative}
+.ach .ae{font-size:28px;line-height:1.15;display:block}.ach .an{font-family:var(--hd);font-weight:800;font-size:13px;letter-spacing:.3px;margin-top:4px;line-height:1.15}
+.ach .ad{font-size:11px;color:var(--mt);margin-top:3px;line-height:1.25}
+.ach.got{border-color:rgba(242,193,78,.55);background:linear-gradient(180deg,rgba(242,193,78,.14),rgba(0,0,0,.35));box-shadow:0 0 14px rgba(242,193,78,.18)}
+.ach.got .ae{filter:drop-shadow(0 0 6px rgba(242,193,78,.6))}
+.ach.lock .ae{filter:grayscale(1);opacity:.35}.ach.lock .an{color:var(--mt)}
+.ach .ab{height:4px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}.ach .ab i{display:block;height:100%;background:var(--red)}
+.achc{color:var(--gold);font-family:var(--hd);font-weight:800}
 .stc{padding:14px 16px}.stn{font-family:var(--hd);font-weight:800;font-size:15px;letter-spacing:.6px;text-transform:uppercase;margin-bottom:10px}
 .strow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 .st{background:rgba(0,0,0,.35);border:1px solid var(--gb);border-radius:12px;padding:10px 10px 8px}
@@ -2072,10 +2081,18 @@ function bindLogin(id, after) {
   };
 }
 function logout() { TOK = null; me = null; meCard = null; MS = null; ls.set('sp_tok', ''); try { localStorage.removeItem('sp_card'); } catch (e) {} render(); }
+function achHtml() {
+  const A = (MS && MS.achievements) || []; if (!A.length) return '';
+  const got = A.filter(a => a.got).sort((a, b) => b.got - a.got), lock = A.filter(a => !a.got).sort((a, b) => b.cur / b.need - a.cur / a.need);
+  const dt = t => new Date(t).toLocaleDateString('el-GR', { day: 'numeric', month: 'short', year: 'numeric' });
+  const tile = (a, i) => '<div class="ach rise ' + (a.got ? 'got' : 'lock') + '" style="--i:' + i + '" title="' + esc(a.desc) + '"><span class="ae">' + a.em + '</span><div class="an">' + esc(a.name) + '</div><div class="ad">' + (a.got ? '✓ ' + dt(a.got) : esc(a.desc)) + '</div>' +
+    (!a.got && a.need > 1 ? '<div class="ab"><i style="width:' + Math.round(a.cur / a.need * 100) + '%"></i></div><div class="ad">' + nf(a.cur) + ' / ' + nf(a.need) + '</div>' : '') + '</div>';
+  return '<h3 style="margin-top:22px">🏅 Επιτεύγματα <span class="achc">' + got.length + ' / ' + A.length + '</span></h3><p class="sm muted" style="margin:-4px 0 10px">Μένουν για πάντα, δεν μηδενίζονται με τον μήνα. Ξεκλειδώνουν μόνα τους.</p><div class="achg">' + got.concat(lock).map(tile).join('') + '</div>';
+}
 function statsHtml() {
   if (!MS) return '';
   const g = MS.games || [], box = (t, m, a, cls) => '<div class="st"><div class="stt">' + t + '</div><div class="stv' + (cls || '') + '">' + nf(m) + '</div><div class="sts">μήνας · <b>' + nf(a) + '</b> σύνολο</div></div>';
-  return '<h3 style="margin-top:22px">Τα στατιστικά σου</h3><div class="stg">' +
+  return achHtml() + '<h3 style="margin-top:22px">Τα στατιστικά σου</h3><div class="stg">' +
     '<div class="glass stc rise"><div class="stn">🎯 Challenges</div><div class="strow">' + box('Ολοκληρωμένα', MS.challenges.m, MS.challenges.a) + '</div></div>' +
     '<div class="glass stc rise"><div class="stn">🔥 Streak</div><div class="strow"><div class="st"><div class="stt">Τώρα</div><div class="stv">' + MS.streak.now + '</div><div class="sts">εβδομάδες στη σειρά</div></div><div class="st"><div class="stt">Καλύτερο</div><div class="stv gold">' + MS.streak.best + '</div><div class="sts">εβδομάδες</div></div></div></div>' +
     g.map((x, i) => '<div class="glass stc rise" style="--i:' + (i + 2) + '"><div class="stn">' + ({ LOL: '⚔️', PUBG: '🍗', CS2: '💣', TFT: '♟️', DOTA: '🛡️' }[x.g] || '🎮') + ' ' + esc(x.name) + '</div><div class="strow">' + (x.g === 'TFT' ? box('1η θέση', x.m.wins, x.a.wins) + box('Top 4', x.m.top4 || 0, x.a.top4 || 0) : box('Νίκες', x.m.wins, x.a.wins) + box('Kills', x.m.kills, x.a.kills)) + box('Ματς', x.m.matches, x.a.matches) + '</div></div>').join('') +
