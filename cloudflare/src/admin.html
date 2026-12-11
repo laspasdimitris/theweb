@@ -92,7 +92,7 @@ details summary{cursor:pointer;color:var(--mt);font-family:var(--hd);font-style:
 </style>
 </head>
 <body>
-<header><div class="hb"><div class="logo"></div><div class="sub">Πάγκος · <b id="who">Season Pass</b></div><nav id="nav"></nav></div></header>
+<header><div class="hb"><div class="logo" id="hlogo" title="Αρχική" style="cursor:pointer"></div><div class="sub">Πάγκος · <b id="who">Season Pass</b></div><nav id="nav"></nav></div></header>
 <main id="app"></main>
 <div id="toast"></div>
 <script>
@@ -126,6 +126,7 @@ function render() {
   $('#who').textContent = own() ? 'Υπεύθυνος' : 'Προσωπικό';
   $('#nav').innerHTML = tabs.map(t => '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '<button id="out">Έξοδος</button>';
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; if (tab === 'st') { ST = null; stErr = ''; } if (tab === 'in') reload().catch(() => {}); render(); });
+  $('#hlogo').onclick = () => { if (!D) return; tab = 'pend'; render(); scrollTo(0, 0); };
   $('#out').onclick = () => { localStorage.removeItem('adm_key'); KEY = ''; D = null; ST = null; stErr = ''; login(); };
   $('#app').innerHTML = ({ pend: vPend, in: vIn, pl: vPl, st: vStats, set: vSet })[tab]();
   bind();
