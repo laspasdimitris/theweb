@@ -927,9 +927,10 @@ async function hRegister(env, b) {
   if (await playerByNick(db, nick)) return { ok: false, msg: 'Αυτό το nickname υπάρχει ήδη. Διάλεξε άλλο.' };
   let ref = '';
   if (b.ref) { const r = await playerByNick(db, b.ref); if (!r || r.status !== 'approved') return { ok: false, msg: 'Δεν βρέθηκε ο φίλος σου στη λίστα.' }; ref = r.nick; }
+  const badge = BADGES.indexOf(String(b.badge || '')) >= 0 ? String(b.badge) : '';
   const salt = randHex(8);
-  await db.prepare('INSERT INTO players (nick, nick_lc, pin_salt, pin_hash, status, riot, steam, pubg, dota, ref, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(nick, nick.toLowerCase(), salt, await pinHash(salt, pin), 'pending', clean(b.riot, 30), clean(b.steam, 120), clean(b.pubg, 40), clean(b.dota, 120), ref, Date.now()).run();
+  await db.prepare('INSERT INTO players (nick, nick_lc, pin_salt, pin_hash, status, riot, steam, pubg, dota, ref, badge, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(nick, nick.toLowerCase(), salt, await pinHash(salt, pin), 'pending', clean(b.riot, 30), clean(b.steam, 120), clean(b.pubg, 40), clean(b.dota, 120), ref, badge, Date.now()).run();
   return { ok: true, nick };
 }
 
