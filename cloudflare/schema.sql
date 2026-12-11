@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS players (
   riot        TEXT DEFAULT '',
   steam       TEXT DEFAULT '',
   pubg        TEXT DEFAULT '',
+  dota        TEXT DEFAULT '',                -- Dota 2: Friend ID ή link Steam προφίλ
   ref         TEXT DEFAULT '',                -- ποιος τον έφερε
   ref_paid    INTEGER NOT NULL DEFAULT 0,     -- δόθηκε το A_FRIEND στον ref
   badge       TEXT DEFAULT '',                -- σήμα παίκτη (emoji ή px-...), κενό = αρχικά
@@ -110,13 +111,14 @@ CREATE TABLE IF NOT EXISTS hof (
 CREATE TABLE IF NOT EXISTS game_stats (
   nick TEXT NOT NULL, month TEXT NOT NULL, g TEXT NOT NULL,
   wins INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0, matches INTEGER NOT NULL DEFAULT 0,
+  top4 INTEGER NOT NULL DEFAULT 0,               -- μόνο TFT
   PRIMARY KEY (nick, month, g)
 );
 
 -- Μετρήσεις από τα API των παιχνιδιών, μία γραμμή ανά μέρα/παίκτη/παιχνίδι
 CREATE TABLE IF NOT EXISTS api_rows (
   day TEXT NOT NULL, nick TEXT NOT NULL, g TEXT NOT NULL, from_ts INTEGER NOT NULL DEFAULT 0,
-  matches INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0,
+  matches INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0, top4 INTEGER NOT NULL DEFAULT 0,
   base TEXT DEFAULT '{}', seen TEXT DEFAULT '[]', checked INTEGER NOT NULL DEFAULT 0, err TEXT DEFAULT '',
   PRIMARY KEY (day, nick, g)
 );
