@@ -1944,7 +1944,7 @@ function nk(nick, tier) {
   return (c ? crownSvg(c) : '') + '<span class="' + (gold ? 'goldn' : '') + '">' + esc(nick) + '</span>' + (badge ? '<span class="sbadge" title="Season badge">🏅</span>' : '');
 }
 function isAutoPerk(t) { return /αυτόματο/i.test(t.reward || ''); }
-function stk(n) { return n >= 2 ? '<span class="stk" title="εβδομάδες στη σειρά">🔥' + n + '</span>' : ''; }
+function stk(n) { return n >= 2 ? '<span class="stk" title="μέρες στη σειρά">🔥' + n + '</span>' : ''; }
 function ago(t) { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'τώρα' : m < 60 ? m + "'" : m < 1440 ? Math.round(m / 60) + 'ω' : Math.round(m / 1440) + 'μ'; }
 function feedHtml(n) {
   const f = (D.feed || []).slice(0, n || 6);
@@ -2029,7 +2029,7 @@ function vBp() {
   if (c) {
     const next = T.find(t => t.n === c.tier + 1), cur = T.find(t => t.n === c.tier);
     const base = cur ? cur.pts : 0, pct = next ? Math.round((c.xp - base) / (next.pts - base) * 100) : 100;
-    card = '<div class="glass red pcard rise">' + ring(pct, 'T' + c.tier, 'TIER') + '<div class="info"><div class="pcme">' + av(c.nick, 'lg') + '<button class="btn" id="bpick">🎨 ' + (badgeOf(c.nick) ? 'Άλλαξε σήμα' : 'Διάλεξε σήμα') + '</button></div><div class="row1"><span class="nick">' + nk(c.nick, c.tier) + '</span><span class="pill">#' + (c.rank || '–') + ' από ' + c.total + '</span>' + (c.streak >= 2 ? '<span class="pill" style="color:#ffb34d">🔥 ' + c.streak + ' εβδ.</span>' : '') + '<button class="btn" id="forget">Αποσύνδεση</button></div>' +
+    card = '<div class="glass red pcard rise">' + ring(pct, 'T' + c.tier, 'TIER') + '<div class="info"><div class="pcme">' + av(c.nick, 'lg') + '<button class="btn" id="bpick">🎨 ' + (badgeOf(c.nick) ? 'Άλλαξε σήμα' : 'Διάλεξε σήμα') + '</button></div><div class="row1"><span class="nick">' + nk(c.nick, c.tier) + '</span><span class="pill">#' + (c.rank || '–') + ' από ' + c.total + '</span>' + (c.streak >= 2 ? '<span class="pill" style="color:#ffb34d">🔥 ' + c.streak + ' μέρες</span>' : '') + '<button class="btn" id="forget">Αποσύνδεση</button></div>' +
       '<div class="num" style="font-size:30px;margin:8px 0 4px">' + nf(c.xp) + ' <span class="muted" style="font-size:16px">XP</span></div>' +
       '<div class="sm muted">' + (next ? 'Επόμενο: ' + next.emoji + ' <b style="color:#fff">' + esc(next.reward) + '</b> σε <b class="redt">' + nf(next.pts - c.xp) + ' XP</b>' : 'MAX TIER 👑 Είσαι Legend του μήνα!') + '</div></div></div>';
   } else {
@@ -2134,7 +2134,7 @@ function statsHtml() {
   const g = MS.games || [], box = (t, m, a, cls) => '<div class="st"><div class="stt">' + t + '</div><div class="stv' + (cls || '') + '">' + nf(m) + '</div><div class="sts">μήνας · <b>' + nf(a) + '</b> σύνολο</div></div>';
   return achHtml() + '<h3 style="margin-top:22px">Τα στατιστικά σου</h3><div class="stg">' +
     '<div class="glass stc rise"><div class="stn">🎯 Challenges</div><div class="strow">' + box('Ολοκληρωμένα', MS.challenges.m, MS.challenges.a) + '</div></div>' +
-    '<div class="glass stc rise"><div class="stn">🔥 Streak</div><div class="strow"><div class="st"><div class="stt">Τώρα</div><div class="stv">' + MS.streak.now + '</div><div class="sts">εβδομάδες στη σειρά</div></div><div class="st"><div class="stt">Καλύτερο</div><div class="stv gold">' + MS.streak.best + '</div><div class="sts">εβδομάδες</div></div></div></div>' +
+    '<div class="glass stc rise"><div class="stn">🔥 Streak</div><div class="strow"><div class="st"><div class="stt">Τώρα</div><div class="stv">' + MS.streak.now + '</div><div class="sts">μέρες στη σειρά</div></div><div class="st"><div class="stt">Καλύτερο</div><div class="stv gold">' + MS.streak.best + '</div><div class="sts">μέρες</div></div></div></div>' +
     g.map((x, i) => '<div class="glass stc rise" style="--i:' + (i + 2) + '"><div class="stn">' + ({ LOL: '⚔️', PUBG: '🍗', CS2: '💣', TFT: '♟️', DOTA: '🛡️' }[x.g] || '🎮') + ' ' + esc(x.name) + '</div><div class="strow">' + (x.g === 'TFT' ? box('1η θέση', x.m.wins, x.a.wins) + box('Top 4', x.m.top4 || 0, x.a.top4 || 0) : box('Νίκες', x.m.wins, x.a.wins) + box('Kills', x.m.kills, x.a.kills)) + box('Ματς', x.m.matches, x.a.matches) + '</div></div>').join('') +
     '</div>' + (g.length ? '' : '<div class="glass empty" style="margin-top:10px">Δεν έχεις συνδέσει παιχνίδι ακόμα. Πες στον πάγκο το Riot ID, το Steam, το PUBG όνομα ή το Dota 2 ID σου για αυτόματους πόντους.</div>') +
     '<p class="sm muted" style="margin-top:8px">Μετράνε μόνο τα ματς στο μαγαζί, μετά το check-in.</p>' + gamesHtml();
