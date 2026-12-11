@@ -1890,7 +1890,15 @@ function daysLeft(ts) { return 'λήγει ' + dLeft(ts); }
 function weekLine() {
   const s = D.season;
   if (s.status === 'pre') return 'Ξεκινά ' + new Date(s.start).toLocaleDateString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long' });
+  if (s.beta) return s.month + ' · τελειώνει ' + dLeft(s.end);
   return 'Σεζόν μήνα · τελειώνει ' + dLeft(s.end);
+}
+// Δοκιμαστική σεζόν (11/12 → 31/12/2026): όλα δουλεύουν, την 1η Ιανουαρίου όλοι ξεκινούν από 0 XP
+function realDate() { return new Date(D.season.real).toLocaleDateString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long' }); }
+function betaNote() {
+  const s = D.season; if (!s.beta) return '';
+  return '<div class="glass" style="padding:12px 16px;margin-bottom:14px;line-height:1.5">🧪 <b>Δοκιμαστική σεζόν</b> ως το τέλος του μήνα. Παίζεις κανονικά: check-in, XP, challenges, leaderboard. Οι 3 πρώτοι μπαίνουν στο Hall of Fame και όλοι όσοι κάνουν check-in παίρνουν για πάντα το έμβλημα <b>⚙️ Beta Tester</b>.' +
+    (s.gifts ? '' : ' Τα δώρα των tiers δίνονται από την κανονική σεζόν.') + ' <span class="muted">Η κανονική σεζόν ξεκινά <b>' + esc(realDate()) + '</b> και όλοι ξεκινούν από 0 XP.</span></div>';
 }
 function chLine() { return D.season.status === 'pre' ? weekLine() : 'Νέα challenges κάθε Δευτέρα · τα επόμενα ' + dLeft(D.season.weekEnd); }
 function tierBadge(t) { return t ? '<span class="tier t' + Math.min(t, 8) + '">T' + t + '</span>' : '<span class="tier" style="opacity:.5">–</span>'; }
@@ -1923,6 +1931,7 @@ const XPX = {
   medal: ['.RR...RR.', '..RR.RR..', '...RRR...', '...GGG...', '..GGGGG..', '.GGGWGGG.', '.GGWGGGG.', '..GGGGG..', '...GGG...'],
   sun: ['G...G...G', '.G..G..G.', '...GGG...', '..GGGGG..', 'GGGGGGGGG', '..GGGGG..', '...GGG...', '.G..G..G.', 'G...G...G'],
   leaf: ['......NN.', '....NNNN.', '...NNNMN.', '..NNNMNN.', '.NNNMNNN.', '.NNMNNN..', '..MNNN...', '.M.......', 'M........'],
+  gear: ['.G..G..G.', '..LLLLL..', '.LLLLLLL.', 'GLLKKKLLG', 'LLLKKKLLL', 'GLLKKKLLG', '.LLLLLLL.', '..LLLLL..', '.G..G..G.'],
   gem: ['..CCCCC..', '.CPPPPPC.', 'CPPPPPPPC', '.PPPPPPP.', '..PPPPP..', '...PPP...', '....P....']
 };
 function pxSvg(k) {
@@ -2073,7 +2082,7 @@ function pcVisitPts() {
 function vHome() {
   const s = D.season, lb = D.lb;
   const pod = [1, 0, 2].map(i => lb[i] ? '<div class="glass pod p' + (i + 1) + (i === 0 ? ' red' : '') + ' rise" style="--i:' + (i + 2) + '">' + '<span class="pl">' + (i + 1) + '</span>' + av(lb[i].nick, i === 0 ? 'xl' : 'lg') + '<div class="nn">' + nk(lb[i].nick, lb[i].tier) + '</div>' + tpBar(lb[i]) + '<div class="tpp">' + (tierProg(lb[i].xp, lb[i].tier).max ? 'MAX TIER' : tierProg(lb[i].xp, lb[i].tier).pct + '% για Tier ' + (lb[i].tier + 1)) + '</div></div>' : '<div></div>').join('');
-  return hhHtml() + '<div class="hero"><div class="glass red main hud-in"><div class="sbg" aria-hidden="true">' + esc(String(s.name).split(' ')[0]) + '</div><div class="k">' + esc(weekLine()) + '</div><h1>' + esc(s.name) + '</h1>' + cdHtml() + ladderHtml() +
+  return hhHtml() + betaNote() + '<div class="hero"><div class="glass red main hud-in"><div class="sbg" aria-hidden="true">' + esc(s.beta ? 'BETA' : String(s.name).split(' ')[0]) + '</div><div class="k">' + esc(weekLine()) + '</div><h1>' + esc(s.name) + '</h1>' + cdHtml() + ladderHtml() +
     '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><span class="pill r">' + nf(D.total) + ' παίκτες</span><span class="pill">' + nf(D.completions) + ' challenges</span></div>' +
     (meCard ? myNextHtml() : '<div class="how"><div><b class="n">1</b><span><b>Γράψου</b> εδώ σε 1 λεπτό</span></div><div><b class="n">2</b><span>Σκάναρε το <b>QR</b> στο μαγαζί και <b>παίξε</b></span></div><div><b class="n">3</b><span>Μάζεψε <b>XP</b> και πάρε <b>δώρα</b> 🎁</span></div></div>' +
     '<button class="btn red big cta-join" data-v="join">📝 Γράψου στο Season Pass</button>') + '</div>' +
@@ -2103,7 +2112,8 @@ function ring(pct, label, sub) {
 
 function winsHtml() {
   const W = (meCard && MS && MS.wins) || [];
-  return W.map(w => '<div class="gwin rise"><span class="ic">' + (w.xbadge ? badgeHtml(w.xbadge) : '🌍') + '</span><div><div class="k" style="color:#f2c14e">🌍 Community Goal · ' + esc(w.title) + '</div>' +
+  return W.map(w => w.k === 'BETA' ? '<div class="gwin rise"><span class="ic">' + badgeHtml(w.xbadge) + '</span><div><div class="k" style="color:#f2c14e">🛠️ ' + esc(w.title) + '</div><div>Ευχαριστούμε που βοήθησες στη δοκιμή! Το έμβλημα <b>«' + esc(w.xname) + '»</b> μένει για πάντα στην καρτέλα σου.</div></div></div>' :
+    '<div class="gwin rise"><span class="ic">' + (w.xbadge ? badgeHtml(w.xbadge) : '🌍') + '</span><div><div class="k" style="color:#f2c14e">🌍 Community Goal · ' + esc(w.title) + '</div>' +
     (w.xbadge ? '<div>Κέρδισες το έμβλημα <b>«' + esc(w.xname || w.title) + '»</b>: μένει για πάντα στην καρτέλα σου.</div>' : '') +
     (w.hours ? '<div>' + (w.claimed ? '✓ Πήρες τις <b>' + w.hours + ' δωρεάν ώρες</b>' : '🎁 <b>+' + w.hours + ' ώρες δωρεάν</b>: ζήτα τες στον πάγκο!') + '</div>' : '') + '</div></div>').join('');
 }
@@ -2137,9 +2147,9 @@ function vBp() {
   const track = T.map((t, i) => {
     const got = c && c.tier >= t.n, isNext = c && t.n === c.tier + 1, cl = c && c.claimed.indexOf('TIER_' + t.n) >= 0;
     return '<div class="glass tr rise' + (got ? ' got' : '') + (isNext ? ' next' : '') + (t.n === last ? ' legend' : '') + '" style="--i:' + i + '"><span class="tn">' + t.n + '<small>TIER</small></span><span class="em">' + t.emoji + '</span><div style="min-width:0"><div class="rw">' + esc(String(t.reward).replace(/\s*\(αυτόματο\)/i, '')) + '</div><div class="sm muted">' + nf(t.pts) + ' XP</div></div>' +
-      '<span class="need">' + (got ? (isAutoPerk(t) ? '✓ Ενεργό' : cl ? '✓ Παραλήφθηκε' : '🎁 Στον πάγκο!') : c ? nf(t.pts - c.xp) + ' XP ακόμα' : '') + '</span></div>';
+      '<span class="need">' + (got ? (isAutoPerk(t) ? '✓ Ενεργό' : cl ? '✓ Παραλήφθηκε' : D.season.gifts === false ? '🧪 Από ' + realDate() : '🎁 Στον πάγκο!') : c ? nf(t.pts - c.xp) + ' XP ακόμα' : '') + '</span></div>';
   }).join('');
-  return '<div class="sect"><div class="k">' + esc(D.season.name) + '</div><h1 style="margin:6px 0 18px">Battle Pass</h1>' + card +
+  return '<div class="sect"><div class="k">' + esc(D.season.name) + '</div><h1 style="margin:6px 0 18px">Battle Pass</h1>' + betaNote() + card +
     winsHtml() +
     '<h3 style="margin-top:22px">Τα δώρα του μήνα</h3><div class="track"><span class="fill" style="height:0"></span>' + track + '</div>' + statsHtml() + '</div>';
 }
@@ -2331,7 +2341,7 @@ function render() {
 // Εμβλήματα Community Goal στην καρτέλα (μόνιμα, μαζεύονται από μήνα σε μήνα)
 function emblemsHtml() {
   const W = ((MS && MS.wins) || []).filter(w => w.xbadge);
-  return W.length ? '<div class="embl">' + W.map(w => '<span class="em1" title="Community Goal: ' + esc(w.title) + '"><span class="ic">' + badgeHtml(w.xbadge) + '</span>' + esc(w.xname || w.title) + '</span>').join('') + '</div>' : '';
+  return W.length ? '<div class="embl">' + W.map(w => '<span class="em1" title="' + (w.k === 'BETA' ? 'Βοήθησε στη δοκιμαστική σεζόν' : 'Community Goal: ' + esc(w.title)) + '"><span class="ic">' + badgeHtml(w.xbadge) + '</span>' + esc(w.xname || w.title) + '</span>').join('') + '</div>' : '';
 }
 function badgePicker(loc) {
   const who = loc ? loc.nick : me, cur = loc ? loc.cur : badgeOf(me), o = (id, inner, cls) => '<button type="button" class="opt' + (cls ? ' ' + cls : '') + (cur === id ? ' on' : '') + '" data-b="' + esc(id) + '">' + inner + '</button>';
@@ -2404,12 +2414,16 @@ function tvRender() {
   const preHtml = '<div class="glass red tvpre"><div class="k" style="font-size:1.6vw">🚀 Season Pass · ' + esc(weekLine()) + '</div><div class="t">Ξεκινάμε ' + esc(new Date(s.start).toLocaleDateString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long' })) + '</div>' +
     '<div class="cd"><div><b>' + p[0] + '</b><span>μέρες</span></div><div><b>' + String(p[1]).padStart(2, '0') + '</b><span>ώρες</span></div><div><b>' + String(p[2]).padStart(2, '0') + '</b><span>λεπτά</span></div></div>' +
     '<div class="steps"><div><b class="n">1</b>Γράψου στο site</div><div><b class="n">2</b>Σκάναρε το QR στο PC σου</div><div><b class="n">3</b>Μάζεψε XP → πάρε δώρα 🎁</div></div></div>';
-  const lbSlide = '<div class="tvt">🏆 Leaderboard · ' + esc(s.name) + (s.status === 'pre' ? '<span class="tvsub">ξεκινά ' + esc(new Date(s.start).toLocaleDateString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long' })) + '</span>' : '') + '</div><div class="tvlb' + (one ? ' one' : '') + '">' + lbHtml + '</div>';
+  const rp = s.beta ? cdParts(s.real) : null;
+  const realHtml = s.beta ? '<div class="glass red tvpre"><div class="k" style="font-size:1.6vw">🧪 Τώρα: δοκιμαστική σεζόν · ' + esc(weekLine()) + '</div><div class="t">Κανονική σεζόν ' + esc(realDate()) + '</div>' +
+    '<div class="cd"><div><b>' + rp[0] + '</b><span>μέρες</span></div><div><b>' + String(rp[1]).padStart(2, '0') + '</b><span>ώρες</span></div><div><b>' + String(rp[2]).padStart(2, '0') + '</b><span>λεπτά</span></div></div>' +
+    '<div class="steps"><div><b class="n">1</b>Γράψου στο site</div><div><b class="n">2</b>Σκάναρε το QR στο PC σου</div><div><b class="n">3</b>Οι 3 πρώτοι του Δεκέμβρη στο Hall of Fame 👑</div></div></div>' : '';
+  const lbSlide = '<div class="tvt">🏆 Leaderboard · ' + esc(s.name) + (s.beta ? '<span class="tvsub">' + esc(s.month) + '</span>' : '') + (s.status === 'pre' ? '<span class="tvsub">ξεκινά ' + esc(new Date(s.start).toLocaleDateString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long' })) + '</span>' : '') + '</div><div class="tvlb' + (one ? ' one' : '') + '">' + lbHtml + '</div>';
   const slides = [
-    ...(s.status === 'pre' ? [preHtml] : []), lbSlide,
+    ...(s.status === 'pre' ? [preHtml] : []), lbSlide, ...(realHtml ? [realHtml] : []),
     ...(goalHtml ? [goalHtml] : []),
     '<div class="tvt">⚔️ Challenges εβδομάδας</div><div class="tvch">' + chHtml + '</div>',
-    '<div class="tvt">🎁 Τα δώρα του μήνα</div><div class="tvtiers">' + tiersHtml + '</div>'
+    '<div class="tvt">🎁 Τα δώρα του μήνα' + (s.gifts === false ? '<span class="tvsub">από ' + esc(realDate()) + '</span>' : '') + '</div><div class="tvtiers">' + tiersHtml + '</div>'
   ];
   NSLIDES = slides.length;
   $('#app').innerHTML = '<div class="tvw' + (hhState() ? ' hhon' : '') + '"><div class="tvh"><span class="logo" style="background-image:url(' + LOGO + ')"></span><span class="sn">Season Pass</span><span class="wk">' + esc(weekLine()).replace(/(σε \d+ μέρες|σήμερα|αύριο)$/, '<b>$1</b>') + '</span></div>' +

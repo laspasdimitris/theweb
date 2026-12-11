@@ -138,7 +138,7 @@ function vPend() {
     '<td><div class="row"><button class="btn red sm" data-a="approve" data-n="' + esc(p.nick) + '">Έγκριση</button><button class="btn sm" data-a="reject" data-n="' + esc(p.nick) + '">Απόρριψη</button></div></td></tr>').join('') + '</table></div>';
 }
 // Εμβλήματα Community Goal (ίδια λίστα με worker XBADGES και site XPX)
-const XB = { 'xp-snow': '❄️ Χιονονιφάδα', 'xp-star': '⭐ Αστέρι', 'xp-gift': '🎁 Δώρο', 'xp-cup': '🏆 Κύπελλο', 'xp-medal': '🏅 Μετάλλιο', 'xp-sun': '☀️ Ήλιος', 'xp-leaf': '🍃 Φύλλο', 'xp-gem': '💎 Πετράδι' };
+const XB = { 'xp-snow': '❄️ Χιονονιφάδα', 'xp-star': '⭐ Αστέρι', 'xp-gift': '🎁 Δώρο', 'xp-cup': '🏆 Κύπελλο', 'xp-medal': '🏅 Μετάλλιο', 'xp-sun': '☀️ Ήλιος', 'xp-leaf': '🍃 Φύλλο', 'xp-gem': '💎 Πετράδι', 'xp-gear': '⚙️ Γρανάζι' };
 const gwOf = k => (D.gwins || []).find(w => w.gkey === k);
 function gwCard() {
   const W = D.gwins || [];
@@ -155,7 +155,7 @@ function vPl() {
       return '<tr><td>' + (p.badge && !/^(px|xp)-/.test(p.badge) ? p.badge + ' ' : '') + '<b>' + esc(p.nick) + '</b> ' + (p.status === 'banned' ? '<span class="pill ban">αποκλεισμένος</span>' : '') + '<div class="muted">' + (p.fullname ? esc(p.fullname) : '<i>χωρίς όνομα</i>') + ' <button class="btn sm" style="padding:1px 7px" data-a="setname" data-n="' + esc(p.nick) + '" title="Αλλαγή ονοματεπώνυμου">✎</button> · τελ. check-in: ' + esc(p.last_day || '–') + '</div></td>' +
         '<td><span class="xp">' + p.xp + '</span> <span class="tier">T' + p.tier + '</span></td><td><div class="row">' + ((tiers + (gws ? ' ' + gws : '')).trim() || '<span class="muted">–</span>') + '</div></td>' +
         (own() ? '<td><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-a="tour" data-n="' + esc(p.nick) + '">🏆 Τουρνουά</button><select style="width:64px" data-m="' + esc(p.nick) + '"><option value="">⋯</option><option value="award">+/− XP</option><option value="pin">Νέο PIN</option><option value="unlock">Ξεκλείδωμα λογαριασμών</option>' +
-          (p.status === 'banned' ? '<option value="approve">Επαναφορά</option>' : '<option value="ban">Αποκλεισμός</option>') + '</select></div></td>' : '') + '</tr>';
+          (p.status === 'banned' ? '<option value="approve">Επαναφορά</option>' : '<option value="ban">Αποκλεισμός</option>') + '<option value="del">🗑️ Διαγραφή για πάντα</option></select></div></td>' : '') + '</tr>';
     }).join('') + '</table></div>';
 }
 /* ---------- ποιος είναι μέσα ---------- */
@@ -231,7 +231,7 @@ function vSet() {
       '<label style="flex:3;min-width:240px">Κάτι ακόμα (προαιρετικό κείμενο)<input name="reward" value="' + esc(g.reward) + '" style="width:100%"></label>' +
       '<label class="row" style="flex-basis:100%"><input name="reset" type="checkbox" checked style="display:inline;margin:0"> μηδένισε την πρόοδο (τώρα: ' + g.progress + ')</label>' +
       '<button class="btn red">Αποθήκευση</button></form></div>' +
-    happyCard() +
+    happyCard() + betaCard() +
     '<div class="card"><h3>👥 Κωδικός προσωπικού</h3><p class="muted" style="margin-top:-4px">Με αυτόν ο υπάλληλος κάνει μόνο <b>εγκρίσεις</b> και <b>παράδοση δώρων</b>. Τουρνουά, πόντοι και ρυθμίσεις μόνο εσύ.</p>' +
       '<p>' + (D.hasStaff ? '<span class="ok">● Ενεργός</span>' : '<span class="muted">● Δεν έχει οριστεί</span>') + '</p>' +
       '<form id="sk" class="row"><input id="skv" type="text" placeholder="νέος κωδικός (4+)" autocomplete="off" style="flex:1"><button class="btn red sm">Αποθήκευση</button>' + (D.hasStaff ? '<button type="button" class="btn sm" id="skoff">Απενεργοποίηση</button>' : '') + '</form></div>' +
@@ -239,6 +239,17 @@ function vSet() {
     gamesCard() +
     '<div class="card full"><details><summary>Για προχωρημένους: tiers, challenges, ρυθμίσεις (JSON)</summary><p class="muted">kind: weekly / always / bounty. Αποθηκεύεται μόνο ό,τι υπάρχει στο JSON.</p><textarea id="cfg">' + esc(JSON.stringify(cfg, null, 2)) + '</textarea><div class="row" style="margin-top:8px"><button class="btn red" id="savecfg">Αποθήκευση JSON</button></div></details></div>' +
     '</div>';
+}
+// Δοκιμαστική σεζόν (11/12 → 31/12/2026): δύο επιλογές, αποθηκεύονται στις ρυθμίσεις (beta_gifts, beta_reset)
+function betaCard() {
+  const S = D.settings || {}, from = Number(S.beta_from || 0), real = Number(S.season_start || 0);
+  if (!from || from >= real) return '';
+  const now = Date.now(), d = ts => new Date(ts).toLocaleDateString('el-GR', { day: 'numeric', month: 'long' });
+  const st = now < real ? '<span class="ok">● Τρέχει τώρα</span> · ' + d(from) + ' έως ' + d(real - 1) : '<span class="muted">● Τελείωσε. Η κανονική σεζόν ξεκίνησε ' + d(real) + '.</span>';
+  const yn = (k, on, yes, no) => '<select data-beta="' + k + '"><option value="1"' + (on ? ' selected' : '') + '>' + yes + '</option><option value="0"' + (on ? '' : ' selected') + '>' + no + '</option></select>';
+  return '<div class="card full"><h3>🧪 Δοκιμαστική σεζόν</h3><p>' + st + '</p><p class="muted" style="margin-top:-4px">Όλα δουλεύουν κανονικά (check-in, XP, challenges, δώρα, TV). Στις 1/1 το XP ξεκινά από το μηδέν και οι 3 πρώτοι μπαίνουν στο Hall of Fame ως «Δοκιμαστική σεζόν».</p>' +
+    '<div class="row" style="align-items:flex-end"><label>Δώρα των tiers στη δοκιμαστική' + yn('beta_gifts', S.beta_gifts === '1', 'Δίνονται κανονικά', 'Δεν δίνονται (μόνο δοκιμή)') + '</label>' +
+    '<label>Στις 1/1, επιτεύγματα, σερί και κορώνες' + yn('beta_reset', S.beta_reset !== '0', 'Σβήνουν (όλοι από το μηδέν)', 'Μένουν σε όσους τα κέρδισαν') + '</label></div></div>';
 }
 function happyCard() {
   const h = D.happy || { on: false, days: [1, 2, 3, 4, 5], from: 12, to: 16, mult: 2 };
@@ -276,6 +287,12 @@ function bind() {
     if (a === 'unlock') return act(a, { nick });
     if (a === 'reject' && confirm('Σβήσιμο εγγραφής ' + nick + ';')) return act(a, { nick });
     if (a === 'ban' && confirm('Αποκλεισμός ' + nick + ';')) return act(a, { nick });
+    if (a === 'del') {
+      if (!confirm('Διαγραφή του ' + nick + ' για πάντα;\n\nΣβήνονται ο λογαριασμός, τα XP, τα check-in, τα δώρα και τα επιτεύγματά του. Δεν γίνεται αναίρεση.')) return;
+      const v = prompt('Για σιγουριά, γράψε το nickname: ' + nick); if (v === null) return;
+      if (v.trim().toLowerCase() !== nick.toLowerCase()) return toast('⚠️ Δεν ταιριάζει το nickname. Δεν σβήστηκε τίποτα.');
+      return act('delplayer', { nick, confirm: v.trim() }, '🗑️ Ο ' + nick + ' διαγράφηκε');
+    }
     if (a === 'claim' || a === 'unclaim') return act(a, { nick, n: el.dataset.t }, a === 'claim' ? '🎁 Παραδόθηκε' : 'Αναιρέθηκε');
     if (a === 'gclaim' || a === 'gunclaim') return act(a, { nick, g: el.dataset.g }, a === 'gclaim' ? '🌍 Οι ώρες δόθηκαν' : 'Αναιρέθηκε');
     if (a === 'pin') { const pin = prompt('Νέο PIN 4 ψηφία για ' + nick); if (pin) return act('pin', { nick, pin }, 'PIN άλλαξε'); }
@@ -286,6 +303,7 @@ function bind() {
   document.querySelectorAll('[data-m]').forEach(s => s.onchange = () => { const v = s.value; s.value = ''; if (v) run(v, s.dataset.m, s); });
   document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('📋 Αντιγράφηκε'); } catch (e) { prompt('Αντέγραψε:', b.dataset.copy); } });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm('Διαγραφή αυτού του PC link; Το PC θα σταματήσει να δείχνει κωδικό.')) act('delpc', { k: b.dataset.del }, 'Διαγράφηκε'); });
+  document.querySelectorAll('[data-beta]').forEach(s => s.onchange = () => act('config', { settings: { [s.dataset.beta]: s.value } }, 'Αποθηκεύτηκε'));
   const npc = $('#npc'); if (npc) npc.onsubmit = async e => { e.preventDefault(); await act('newpc', { name: $('#pcn').value }, 'Νέο PC'); };
   const sk = $('#sk'); if (sk) sk.onsubmit = async e => { e.preventDefault(); const v = $('#skv').value.trim(); if (v.length < 4) return toast('⚠️ Τουλάχιστον 4 χαρακτήρες'); await act('staffkey', { staff_key: v }, '👥 Κωδικός προσωπικού ορίστηκε'); };
   const so = $('#skoff'); if (so) so.onclick = () => { if (confirm('Απενεργοποίηση κωδικού προσωπικού;')) act('staffkey', { staff_key: '' }, 'Απενεργοποιήθηκε'); };

@@ -19,7 +19,7 @@ export const BADGES = ['🎮', '🕹️', '👾', '🤖', '👽', '👻', '💀'
   'px-sword', 'px-heart', 'px-skull', 'px-potion', 'px-slime', 'px-chest', 'px-shield', 'px-aim',
   'px-crown', 'px-pad', 'px-helm', 'px-bolt'];
 // Εμβλήματα του Community Goal (πρωτότυπα pixel): μένουν μόνιμα στην καρτέλα όποιου τα κέρδισε. ΔΕΝ είναι σήματα (δεν επιλέγονται)
-export const XBADGES = ['xp-snow', 'xp-star', 'xp-gift', 'xp-cup', 'xp-medal', 'xp-sun', 'xp-leaf', 'xp-gem'];
+export const XBADGES = ['xp-snow', 'xp-star', 'xp-gift', 'xp-cup', 'xp-medal', 'xp-sun', 'xp-leaf', 'xp-gem', 'xp-gear'];
 
 /* ---------------- χρόνος (ώρα Αθήνας) ---------------- */
 const FMT = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', weekday: 'short' });
@@ -58,6 +58,76 @@ function clock(now) {
   };
 }
 const monthName = key => M_NOM[+key.slice(5, 7) - 1] + ' ' + key.slice(0, 4);
+const monthKey = ts => ymd(ts + 12 * 36e5).slice(0, 7);
+
+/* ---------------- δοκιμαστική σεζόν (beta) ---------------- */
+// Από beta_from (11/12/2026) ως season_start (1/1/2027) όλα δουλεύουν σαν κανονική σεζόν, για λίγους πελάτες.
+// Η κανονική σεζόν ξεκινά καθαρά: το XP είναι ούτως ή άλλως ανά μήνα. Αν beta_reset != '0', στην 1/1 σβήνουν
+// και επιτεύγματα, σερί και κορώνες της δοκιμαστικής. Το Hall of Fame κρατά την τριάδα ως «Δοκιμαστική σεζόν».
+function seasonOf(S, now) {
+  const real = Number(S.season_start || 0), b = Number(S.beta_from || 0);
+  const hasBeta = b > 0 && b < real, beta = hasBeta && now >= b && now < real, start = beta ? b : real;
+  return { real, hasBeta, beta, start, pre: now < start, first: hasBeta ? b : real, reset: S.beta_reset !== '0', gifts: S.beta_gifts === '1' };
+}
+function hofLabel(S, month) {
+  const so = seasonOf(S, 0);
+  return so.hasBeta && month < monthKey(so.real) ? 'Δοκιμαστική σεζόν · ' + monthName(month) : monthName(month);
+}
+let SEASON_T = 0; // ως πότε δεν χρειάζεται νέος έλεγχος (ανά isolate)
+async function ensureSeason(db) {
+  const now = Date.now();
+  if (now < SEASON_T) return;
+  const S = await settingsMap(db), real = Number(S.season_start || 0), st = [];
+  const set = (k, v) => db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, String(v));
+  if (!S.beta_v) {
+    if (now < real) {
+      // Έναρξη δοκιμαστικής: ό,τι έγινε πριν τις 11/12 ήταν δοκιμές. Σβήνονται XP/κινήσεις/επιτεύγματα πριν από αυτή τη μέρα·
+      // οι λογαριασμοί, τα PC και οι ρυθμίσεις μένουν. Τα συγκεντρωτικά ξαναϋπολογίζονται από ό,τι έμεινε.
+      const B = localMidnight(2026, 12, 11), BD = '2026-12-11', CMP = "SUM(CASE WHEN kind IN ('challenge','bounty','tournament') THEN 1 ELSE 0 END)";
+      await ensureAch(db); await ensurePresence(db); await ensureGoals(db);
+      st.push(
+        db.prepare('DELETE FROM events WHERE ts < ?').bind(B),
+        db.prepare('DELETE FROM xp_month'),
+        db.prepare('INSERT INTO xp_month (nick, month, xp, completions) SELECT nick, month, SUM(pts), ' + CMP + ' FROM events GROUP BY nick, month'),
+        db.prepare('DELETE FROM xp_week'),
+        db.prepare('INSERT INTO xp_week (nick, week, xp) SELECT nick, week, SUM(pts) FROM events GROUP BY nick, week'),
+        db.prepare('DELETE FROM totals'),
+        db.prepare('INSERT INTO totals (nick, completions) SELECT nick, ' + CMP + ' FROM events GROUP BY nick'),
+        db.prepare('DELETE FROM claims WHERE ts < ?').bind(B),
+        db.prepare('DELETE FROM achievements WHERE ts < ?').bind(B),
+        db.prepare('DELETE FROM api_rows WHERE day < ?').bind(BD),
+        db.prepare('DELETE FROM game_stats'),
+        db.prepare('INSERT INTO game_stats (nick, month, g, wins, kills, matches, top4) SELECT nick, substr(day, 1, 7), g, SUM(wins), SUM(kills), SUM(matches), SUM(top4) FROM api_rows GROUP BY nick, substr(day, 1, 7), g'),
+        db.prepare('UPDATE players SET streak = CASE WHEN last_day >= ?1 THEN 1 ELSE 0 END, streak_best = CASE WHEN last_day >= ?1 THEN 1 ELSE 0 END').bind(BD),
+        db.prepare('DELETE FROM goal_wins'),
+        // Έμβλημα «Beta Tester»: μόνιμο, για όποιον έκανε check-in στη δοκιμαστική (βλ. winsOf)
+        db.prepare("INSERT OR REPLACE INTO goal_wins (gkey, title, hours, xbadge, xname, from_ts, to_ts, ts) VALUES ('BETA', 'Δοκιμαστική σεζόν', 0, 'xp-gear', 'Beta Tester · Δεκ 2026', ?, ?, ?)").bind(B, real - 1, now),
+        db.prepare('UPDATE goals SET progress = 0 WHERE from_ts >= ?').bind(real),
+        db.prepare('DELETE FROM hof'),
+        set('beta_from', B), set('ach_from', B)
+      );
+      if (S.beta_gifts == null) st.push(set('beta_gifts', '0'));
+      if (S.beta_reset == null) st.push(set('beta_reset', '1'));
+    }
+    st.push(set('beta_v', 1));
+  }
+  const so = seasonOf(S, now); // η 1/1 έρχεται πάντα σε επόμενη κλήση από την έναρξη της δοκιμαστικής
+  if (so.hasBeta && now >= real && S.season_v !== '1') {
+    // 1/1: ξεκινά η κανονική σεζόν
+    if (so.reset) {
+      await ensureAch(db);
+      st.push(
+        db.prepare('DELETE FROM achievements'),
+        db.prepare('DELETE FROM totals'),
+        db.prepare('UPDATE players SET streak = 0, streak_best = 0'),
+        set('ach_from', real)
+      );
+    }
+    st.push(set('season_v', 1));
+  }
+  if (st.length) { await db.batch(st); bust(); }
+  SEASON_T = now < real ? real : now + 864e5 * 365;
+}
 
 /* ---------------- βοηθητικά ---------------- */
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
@@ -137,14 +207,15 @@ function chOut(x) { return { id: x.id, title: x.title, desc: x.descr, emoji: x.e
 
 async function ensureHof(db, c, S) {
   // Κλείνει τον προηγούμενο μήνα στο Hall of Fame, αν δεν έχει κλείσει ήδη
-  if (c.now < Number(S.season_start || 0)) return;
-  if (c.monthStart <= Number(S.season_start || 0)) return; // πρώτος μήνας σεζόν: δεν υπάρχει προηγούμενος
+  const first = seasonOf(S, c.now).first; // η δοκιμαστική σεζόν (Δεκέμβριος 2026) μπαίνει κι αυτή στο Hall of Fame
+  if (c.now < first) return;
+  if (c.monthStart <= first) return; // πρώτος μήνας σεζόν: δεν υπάρχει προηγούμενος
   const have = await db.prepare('SELECT month FROM hof WHERE month = ?').bind(c.prevMonth).first();
   if (have) return;
   const top = (await db.prepare("SELECT x.nick, x.xp FROM xp_month x JOIN players p ON p.nick = x.nick WHERE x.month = ? AND x.xp > 0 AND p.status = 'approved' ORDER BY x.xp DESC, x.nick LIMIT 3").bind(c.prevMonth).all()).results;
   const g = i => top[i] ? [top[i].nick, top[i].xp] : [null, null];
   await db.prepare('INSERT OR IGNORE INTO hof (month, season, p1, x1, p2, x2, p3, x3) VALUES (?,?,?,?,?,?,?,?)')
-    .bind(c.prevMonth, monthName(c.prevMonth), ...g(0), ...g(1), ...g(2)).run();
+    .bind(c.prevMonth, hofLabel(S, c.prevMonth), ...g(0), ...g(1), ...g(2)).run();
 }
 
 async function buildPublic(env) {
@@ -152,7 +223,7 @@ async function buildPublic(env) {
   const S = await settingsMap(db);
   await ensureHof(db, c, S);
   await snapWins(db, c.now);
-  const start = Number(S.season_start || 0), pre = c.now < start;
+  const so = seasonOf(S, c.now), start = so.start, pre = so.pre;
   const [tiersR, monthR, weekR, powR, chR, goalR, feedR, hofR, avR, totR, joinR] = await db.batch([
     db.prepare('SELECT n, pts, emoji, reward FROM tiers ORDER BY n'),
     db.prepare("SELECT x.nick, x.xp, x.completions, p.streak, p.last_day FROM xp_month x JOIN players p ON p.nick = x.nick WHERE x.month = ? AND x.xp > 0 AND p.status = 'approved' ORDER BY x.xp DESC, x.nick").bind(c.month),
@@ -183,15 +254,18 @@ async function buildPublic(env) {
   const goal = g ? goalOut(g, c) : null;
 
   const hof = hofR.results.filter(h => h.p1);
-  const last = hofR.results.find(h => h.month === c.prevMonth);
+  let last = hofR.results.find(h => h.month === c.prevMonth);
   const crowns = {};
+  // Αν η δοκιμαστική μηδενίζει, η τριάδα του Δεκεμβρίου μένει στο Hall of Fame αλλά δεν παίρνει κορώνες τον Ιανουάριο
+  if (last && so.hasBeta && so.reset && last.month < monthKey(so.real)) last = null;
   if (last) { if (last.p1) crowns[last.p1] = 1; if (last.p2) crowns[last.p2] = 2; if (last.p3) crowns[last.p3] = 3; }
   const badges = {}; for (const r of avR.results) badges[r.nick] = r.badge;
   const pw = powR.results[0];
   for (const r of lb) r.badge = badges[r.nick] || '';
 
   return {
-    season: { name: monthName(pre ? ymd(start + 12 * 36e5).slice(0, 7) : c.month), status: pre ? 'pre' : 'live', start, end: pre ? start : c.monthEnd, weekEnd: Math.min(c.nextWeekTs, c.monthEnd) },
+    season: { name: so.beta ? 'Δοκιμαστική σεζόν' : monthName(pre ? monthKey(start) : c.month), status: pre ? 'pre' : 'live', start, end: pre ? start : c.monthEnd, weekEnd: Math.min(c.nextWeekTs, c.monthEnd),
+      beta: so.beta, month: monthName(c.month), real: so.real, gifts: !so.beta || so.gifts },
     tiers, lb, total: totR.results[0].n, completions,
     goal, pow: pw ? { nick: pw.nick, xp: pw.xp } : null,
     bounty: pre || !A.bounty ? null : chOut(A.bounty),
@@ -253,7 +327,8 @@ const GOAL_KINDS = "('challenge', 'bounty')";
 // Τα έπαθλα (πιασμένα goals) που κέρδισε ένας παίκτης
 async function winsOf(db, nick) {
   const [w, cl] = await db.batch([
-    db.prepare('SELECT * FROM goal_wins w WHERE EXISTS (SELECT 1 FROM events e WHERE e.nick = ? AND e.kind IN ' + GOAL_KINDS + ' AND e.ts >= w.from_ts AND e.ts <= w.to_ts) ORDER BY from_ts').bind(nick),
+    // BETA = έμβλημα Beta Tester: αρκεί ένα check-in στη δοκιμαστική (όχι οι λογαριασμοί TEST_…)
+    db.prepare("SELECT * FROM goal_wins w WHERE EXISTS (SELECT 1 FROM events e WHERE e.nick = ?1 AND e.ts >= w.from_ts AND e.ts <= w.to_ts AND (e.kind IN " + GOAL_KINDS + " OR (w.gkey = 'BETA' AND e.kind = 'visit' AND lower(?1) NOT LIKE 'test\\_%' ESCAPE '\\'))) ORDER BY from_ts").bind(nick),
     db.prepare("SELECT code FROM claims WHERE nick = ? AND month = 'GOAL'").bind(nick)
   ]);
   const got = cl.results.map(r => r.code);
@@ -341,13 +416,16 @@ async function checkAch(env, p, c, tiers) {
   await ensureAch(db);
   tiers = tiers || await getTiers(db);
   const top = tiers.length ? Math.max(...tiers.map(t => t.pts)) : 0;
+  // Μετράνε μόνο όσα έγιναν από ach_from και μετά (έναρξη δοκιμαστικής, ή 1/1 αν η δοκιμαστική μηδενίζει)
+  const af = await db.prepare("SELECT value FROM settings WHERE key = 'ach_from'").first();
+  const from = af ? Number(af.value) || 0 : 0, fm = from ? monthKey(from) : '0000-00';
   const [kindR, visR, totR, gsR, xmR, hofR, haveR] = await db.batch([
-    db.prepare('SELECT kind, COUNT(*) AS n FROM events WHERE nick = ? GROUP BY kind').bind(p.nick),
-    db.prepare("SELECT ts FROM events WHERE nick = ? AND kind = 'visit'").bind(p.nick),
+    db.prepare('SELECT kind, COUNT(*) AS n FROM events WHERE nick = ? AND ts >= ? GROUP BY kind').bind(p.nick, from),
+    db.prepare("SELECT ts FROM events WHERE nick = ? AND kind = 'visit' AND ts >= ?").bind(p.nick, from),
     db.prepare('SELECT completions FROM totals WHERE nick = ?').bind(p.nick),
-    db.prepare('SELECT g, SUM(wins) AS wins, SUM(kills) AS kills, SUM(matches) AS matches FROM game_stats WHERE nick = ? GROUP BY g').bind(p.nick),
-    db.prepare('SELECT MAX(xp) AS xp FROM xp_month WHERE nick = ?').bind(p.nick),
-    db.prepare('SELECT p1, p2, p3 FROM hof WHERE p1 = ?1 OR p2 = ?1 OR p3 = ?1').bind(p.nick),
+    db.prepare('SELECT g, SUM(wins) AS wins, SUM(kills) AS kills, SUM(matches) AS matches FROM game_stats WHERE nick = ? AND month >= ? GROUP BY g').bind(p.nick, fm),
+    db.prepare('SELECT MAX(xp) AS xp FROM xp_month WHERE nick = ? AND month >= ?').bind(p.nick, fm),
+    db.prepare('SELECT p1, p2, p3 FROM hof WHERE (p1 = ?1 OR p2 = ?1 OR p3 = ?1) AND month >= ?2').bind(p.nick, fm),
     db.prepare('SELECT id, ts FROM achievements WHERE nick = ?').bind(p.nick)
   ]);
   const k = {}; for (const r of kindR.results) k[r.kind] = r.n;
@@ -1157,6 +1235,18 @@ async function hAdmin(env, b) {
     await db.prepare("UPDATE players SET status = 'approved', fullname = ? WHERE nick = ?").bind(fn || p.fullname || '', p.nick).run(); return done();
   }
   if (op === 'ban') { const p = await P(); await db.batch([db.prepare("UPDATE players SET status = 'banned' WHERE nick = ?").bind(p.nick), db.prepare('DELETE FROM sessions WHERE nick = ?').bind(p.nick)]); return done(); }
+  if (op === 'delplayer') { // μόνο ο υπεύθυνος: σβήνει τον παίκτη και ό,τι έχει (XP, check-in, δώρα, επιτεύγματα). Το Hall of Fame μένει ως ιστορικό.
+    const p = await P(); await ensureAch(db); await ensurePresence(db);
+    if (String(b.confirm || '').trim().toLowerCase() !== p.nick_lc) return { ok: false, msg: 'Γράψε ακριβώς το nickname για επιβεβαίωση.' };
+    await db.batch([
+      // Τα challenges του που μετρούσαν στο Community Goal αφαιρούνται από την πρόοδο
+      db.prepare("UPDATE goals SET progress = MAX(0, progress - (SELECT COUNT(*) FROM events e WHERE e.nick = ?1 AND e.goal = 1 AND e.kind IN ('challenge','bounty','tournament') AND e.ts >= goals.from_ts AND e.ts <= goals.to_ts))").bind(p.nick),
+      ...['events', 'xp_month', 'xp_week', 'totals', 'claims', 'achievements', 'game_stats', 'api_rows', 'presence', 'sessions'].map(t => db.prepare('DELETE FROM ' + t + ' WHERE nick = ?').bind(p.nick)),
+      db.prepare("UPDATE players SET ref = '' WHERE ref = ?").bind(p.nick),
+      db.prepare('DELETE FROM players WHERE nick = ?').bind(p.nick)
+    ]);
+    return done();
+  }
   if (op === 'reject') { const p = await P(); if (p.status !== 'pending') return { ok: false, msg: 'Μόνο εκκρεμείς εγγραφές σβήνονται.' }; await db.prepare('DELETE FROM players WHERE nick = ?').bind(p.nick).run(); return done(); }
   if (op === 'pin') {
     const p = await P(); if (!/^\d{4}$/.test(String(b.pin || ''))) return { ok: false, msg: 'PIN 4 ψηφία.' };
@@ -1232,6 +1322,7 @@ async function hAdmin(env, b) {
 
 async function scheduled(env) {
   await migrate(env.DB);
+  await ensureSeason(env.DB);
   const c = clock(Date.now());
   const S = await settingsMap(env.DB);
   await ensureHof(env.DB, c, S);
@@ -1242,6 +1333,7 @@ async function scheduled(env) {
 async function handle(req, env) {
   const url = new URL(req.url);
   await migrate(env.DB);
+  await ensureSeason(env.DB);
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method === 'GET' && url.pathname.replace(/\/$/, '') === '/admin') return new Response(ADMIN_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
   if (req.method === 'GET') {
