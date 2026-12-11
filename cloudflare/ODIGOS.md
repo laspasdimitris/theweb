@@ -25,7 +25,7 @@
 
 - Όλη η λίστα challenges του Sheet (Εβδ. 1–5, πάντα, bounty pool) γράφεται μόνη της στη βάση στην πρώτη εκκίνηση. Αλλαγές: Πάγκος → Ρυθμίσεις → JSON.
 - Κανόνες στο πεδίο `rule`, ίδια σύνταξη με τη στήλη «API» του Sheet: `ANY WIN 3`, `PUBG KILL 5`, `CHECKIN FRI,SAT 18-05`, `STREAK 7` (7 μέρες σερί). Το `visits` = check-in Ν διαφορετικές μέρες την εβδομάδα.
-- Κάθε 15 λεπτά ο Worker ελέγχει LoL / TFT / PUBG / CS2 / Dota 2 για όσους έκαναν check-in τις τελευταίες 16 ώρες και δίνει μόνος του τα challenges.
+- Κάθε 15 λεπτά ο Worker ελέγχει LoL / TFT / PUBG / CS2 / Dota 2 για όσους έκαναν check-in και δίνει μόνος του τα challenges. Μετράνε μόνο ματς που ξεκινούν μετά το check-in και μέσα σε 10 ώρες από αυτό.
 - Τα κλειδιά μπαίνουν στο Cloudflare: Workers → theweb-season → Settings → Variables and Secrets → Add → τύπος **Secret**, ονόματα `RIOT_KEY`, `STEAM_KEY`, `PUBG_KEY`. Όποιο λείπει, εκείνο το παιχνίδι δεν ελέγχεται. Το TFT χρησιμοποιεί το ίδιο `RIOT_KEY` με το LoL. Το Dota 2 (OpenDota) δεν θέλει κλειδί, αλλά ο παίκτης πρέπει να έχει ανοιχτό το «Expose Public Match Data» στο Dota 2.
 - Κανόνες για TFT/Dota στο JSON των challenges: `TFT TOP4 2` (θέσεις 1-4), `TFT WIN 1` (1η θέση), `DOTA WIN 1`, `DOTA KILL 15`.
 - Το Fortnite δεν μεταφέρθηκε (δεν κρατάμε Epic ID).
