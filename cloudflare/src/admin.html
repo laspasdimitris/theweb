@@ -268,9 +268,16 @@ function happyCard() {
 }
 // CS2: δείχνει τα σύνολα του Steam (από το check-in → τώρα), για να φαίνεται αν το Steam ενημερώθηκε
 function steamNote(r) {
-  const x = r.steam; if (!x) return '';
+  const hm = t => new Date(t).toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' });
+  const ci = r.from_ts ? '<br><small>Μετράει από check-in ' + hm(r.from_ts) + '</small>' : '';
+  if (r.pubg) {
+    const y = r.pubg;
+    const t = !y.n ? 'Το PUBG δεν δείχνει κανένα πρόσφατο ματς (τα custom/training δεν φαίνονται)' : !y.last ? 'Το PUBG δείχνει ' + y.n + ' ματς' : 'Τελευταίο ματς στο PUBG: ' + hm(y.last) + (y.mode ? ' (' + y.mode + ')' : '') + (y.last < r.from_ts ? ', πριν το check-in' : '');
+    return ci + '<br><small>' + esc(t) + '</small>';
+  }
+  const x = r.steam; if (!x) return ci;
   const t = x.w > x.w0 || x.m > x.m0 ? 'Steam: νίκες ' + x.w0 + ' → ' + x.w + ', ματς ' + x.m0 + ' → ' + x.m : 'Το Steam δεν έχει γράψει ακόμα νέο ματς (σύνολα: ' + x.w + ' νίκες, ' + x.m + ' ματς)';
-  return '<br><small>' + esc(t) + '</small>';
+  return ci + '<br><small>' + esc(t) + '</small>';
 }
 function gamesCard() {
   const G = D.games || { keys: {}, recent: [] }, names = { LOL: 'LoL (RIOT_KEY)', TFT: 'TFT (RIOT_KEY)', CS2: 'CS2 (STEAM_KEY)', PUBG: 'PUBG (PUBG_KEY)', DOTA: 'Dota 2 (χωρίς κλειδί)' };
