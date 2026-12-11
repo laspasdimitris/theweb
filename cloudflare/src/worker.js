@@ -9,7 +9,7 @@ const CODE_WINDOW = 3 * 60 * 1000;        // κάθε πόσο αλλάζει ο
 const SESSION_DAYS = 180;
 const PUB_TTL = 20 * 1000;                 // cache δημόσιων δεδομένων ανά isolate
 const LB_LIMIT = 50;
-const GAME_NAMES = { LOL: 'League of Legends', CS2: 'Counter-Strike 2', PUBG: 'PUBG' };
+const GAME_NAMES = { LOL: 'League of Legends', CS2: 'Counter-Strike 2', PUBG: 'PUBG', TFT: 'Teamfight Tactics', DOTA: 'Dota 2' };
 const M_NOM = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
 const M_ACC = ['Ιανουάριο', 'Φεβρουάριο', 'Μάρτιο', 'Απρίλιο', 'Μάιο', 'Ιούνιο', 'Ιούλιο', 'Αύγουστο', 'Σεπτέμβριο', 'Οκτώβριο', 'Νοέμβριο', 'Δεκέμβριο'];
 
@@ -240,14 +240,16 @@ async function hMe(env, b) {
   const cd = await card(db, p, c);
   const [totR, gsR] = await db.batch([
     db.prepare('SELECT completions FROM totals WHERE nick = ?').bind(p.nick),
-    db.prepare('SELECT g, month, wins, kills, matches FROM game_stats WHERE nick = ?').bind(p.nick)
+    db.prepare('SELECT g, month, wins, kills, matches, top4 FROM game_stats WHERE nick = ?').bind(p.nick)
   ]);
-  const linked = { riot: p.riot || '', steam: p.steam || '', pubg: p.pubg || '' };
-  const want = [linked.riot && 'LOL', linked.steam && 'CS2', linked.pubg && 'PUBG'].filter(Boolean);
+  const linked = { riot: p.riot || '', steam: p.steam || '', pubg: p.pubg || '', dota: p.dota || '' };
+  // Το TFT φαίνεται μόνο αν έχει παίξει (ίδιο Riot ID με το LoL)
+  const hasTft = gsR.results.some(r => r.g === 'TFT' && r.matches > 0);
+  const want = [linked.riot && 'LOL', linked.riot && hasTft && 'TFT', linked.steam && 'CS2', linked.pubg && 'PUBG', linked.dota && 'DOTA'].filter(Boolean);
   const games = want.map(g => {
-    const rows = gsR.results.filter(r => r.g === g), z = () => ({ wins: 0, kills: 0, matches: 0 });
+    const rows = gsR.results.filter(r => r.g === g), z = () => ({ wins: 0, kills: 0, matches: 0, top4: 0 });
     const m = z(), a = z();
-    for (const r of rows) { for (const k of ['wins', 'kills', 'matches']) { a[k] += r[k]; if (r.month === c.month) m[k] += r[k]; } }
+    for (const r of rows) { for (const k of ['wins', 'kills', 'matches', 'top4']) { a[k] += r[k] || 0; if (r.month === c.month) m[k] += r[k] || 0; } }
     return { g, name: GAME_NAMES[g], m, a };
   });
   const comp = cd._completions; delete cd._completions;
@@ -300,12 +302,15 @@ async function hCheckin(env, b) {
 // kind: always (slot 0) · weekly (slot 1..5: «Εβδ. 1..5» του μήνα, αλλάζει κάθε Δευτέρα) · bounty (ένα τη μέρα)
 // rule (ίδια σύνταξη με τη στήλη «API» του Sheet):
 //   "ANY WIN 3", "PUBG KILL 5", "LOL,CS2 MATCH 4"   → από τα παιχνίδια (cron κάθε 15')
+//   "TFT TOP4 2", "TFT WIN 1", "DOTA WIN 1"         → TFT: WIN = 1η θέση, TOP4 = θέσεις 1-4 · DOTA: WIN/KILL/MATCH
+//   Παιχνίδια: LOL, TFT, PUBG, CS2, DOTA, ANY (όλα· στο KILL χωρίς TFT, στο TOP4 μόνο TFT)
 //   "CHECKIN 6-15", "CHECKIN FRI,SAT 18-05"         → ώρα/μέρα check-in
 //   "STREAK 5"                                       → 5 συνεχόμενες εβδομάδες με check-in
 // visits = N: check-in N διαφορετικές μέρες μέσα στην εβδομάδα. lim/per: όριο ανά ΗΜΕΡΑ/ΕΒΔΟΜΑΔΑ/ΣΕΖΟΝ (μήνας), 0 = χωρίς όριο.
-const GAMES = ['PUBG', 'LOL', 'CS2'];
-const GAME_SHORT = { PUBG: 'PUBG', LOL: 'LoL', CS2: 'CS2' };
-const GAME_KEY = { PUBG: 'PUBG_KEY', LOL: 'RIOT_KEY', CS2: 'STEAM_KEY' };
+const GAMES = ['PUBG', 'LOL', 'CS2', 'TFT', 'DOTA'];
+const GAME_SHORT = { PUBG: 'PUBG', LOL: 'LoL', CS2: 'CS2', TFT: 'TFT', DOTA: 'Dota 2' };
+const GAME_KEY = { PUBG: 'PUBG_KEY', LOL: 'RIOT_KEY', CS2: 'STEAM_KEY', TFT: 'RIOT_KEY', DOTA: 'OPENDOTA_KEY' };
+const METRIC_COL = { WIN: 'wins', KILL: 'kills', MATCH: 'matches', TOP4: 'top4' };
 const DOWS = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 };
 function parseRule(x) {
   const s = String(x.rule || '').trim();
@@ -314,15 +319,18 @@ function parseRule(x) {
   let m = u.match(/^CHECKIN(?:\s+([A-Z,]+))?\s+(\d{1,2})-(\d{1,2})$/);
   if (m) { const d = m[1] ? m[1].split(',').map(k => DOWS[k.trim()]).filter(v => v !== undefined) : null; return { type: 'time', days: d && d.length ? d : null, from: +m[2] % 24, to: +m[3] % 24 }; }
   if ((m = u.match(/^STREAK\s+(\d+)$/))) return { type: 'streak', n: +m[1] };
-  if ((m = u.match(/^([A-Z0-9,\s]+?)\s+(WIN|KILL|MATCH)\s+(\d+)$/))) {
-    const g = m[1].split(/[,\s]+/).filter(Boolean);
-    const games = g.indexOf('ANY') >= 0 ? GAMES.slice() : g.filter(v => GAMES.indexOf(v) >= 0);
+  if ((m = u.match(/^([A-Z0-9,\s]+?)\s+(WIN|KILL|MATCH|TOP4)\s+(\d+)$/))) {
+    const g = m[1].split(/[,\s]+/).filter(Boolean).map(v => v === 'DOTA2' ? 'DOTA' : v);
+    let games = g.indexOf('ANY') >= 0 ? GAMES.slice() : g.filter(v => GAMES.indexOf(v) >= 0);
+    if (m[2] === 'KILL') games = games.filter(v => v !== 'TFT');   // στο TFT δεν υπάρχουν kills
+    if (m[2] === 'TOP4') games = games.filter(v => v === 'TFT');   // top 4 υπάρχει μόνο στο TFT
     if (games.length && +m[3] > 0) return { type: 'api', games, metric: m[2], n: +m[3] };
   }
   if (Number(x.visits) > 0) return { type: 'visits', n: Number(x.visits) };
   return null;
 }
-function apiKey(env, g) { return String(env[GAME_KEY[g]] || '').trim(); }
+// Το OpenDota (Dota 2) δουλεύει και χωρίς κλειδί· αν μπει OPENDOTA_KEY, χρησιμοποιείται για περισσότερες κλήσεις
+function apiKey(env, g) { const k = String(env[GAME_KEY[g]] || '').trim(); return k || (g === 'DOTA' ? 'free' : ''); }
 function apiLabel(x) { const r = parseRule(x); return !r ? '' : r.type === 'api' ? r.games.map(g => GAME_SHORT[g]).join(' / ') : r.type === 'time' ? 'check-in' : r.type === 'streak' ? 'streak' : r.type === 'visits' ? 'check-in' : ''; }
 // Εβδομάδα του μήνα: πόσες Δευτέρες έχουν περάσει από την 1η (τουλάχιστον 1)
 function monthSlot(c) { let n = 0; for (let d = 1; d <= c.p.d; d++) if (new Date(Date.UTC(c.p.y, c.p.m - 1, d)).getUTCDay() === 1) n++; return Math.max(1, n); }
@@ -386,12 +394,12 @@ async function checkinChallenges(env, c, p, streak, st, onlyTime) {
 }
 
 /* ---------------- αυτόματα από τα παιχνίδια (cron κάθε 15') ---------------- */
-// Κλειδιά ως Secrets του Worker: RIOT_KEY, STEAM_KEY, PUBG_KEY. Όποιο λείπει, εκείνο το παιχνίδι δεν ελέγχεται.
+// Κλειδιά ως Secrets του Worker: RIOT_KEY (LoL + TFT), STEAM_KEY, PUBG_KEY. Όποιο λείπει, εκείνο το παιχνίδι δεν ελέγχεται. Dota 2 (OpenDota): χωρίς κλειδί.
 // Ελέγχονται μόνο όσοι έκαναν check-in τις τελευταίες 16 ώρες και μετράνε μόνο ματς μετά το check-in (−1 ώρα).
 // Δωρεάν πλάνο: έως 50 εξωτερικές κλήσεις ανά εκτέλεση, οπότε κάθε φορά κάνουμε λίγες και συνεχίζουμε στο επόμενο τέταρτο.
 const SESSION_MS = 16 * 3600e3, BEFORE_MS = 3600e3, FETCH_BUDGET = 36;
 function httpErr(g, code) {
-  if (code === 401 || code === 403) return g === 'CS2' ? 'Κλειστό προφίλ ή λάθος κλειδί (' + code + ')' : 'Λάθος/ληγμένο κλειδί (' + code + ')';
+  if (code === 401 || code === 403) return g === 'CS2' ? 'Κλειστό προφίλ ή λάθος κλειδί (' + code + ')' : g === 'TFT' ? 'Το Riot κλειδί δεν έχει πρόσβαση στο TFT (' + code + ')' : 'Λάθος/ληγμένο κλειδί (' + code + ')';
   if (code === 404) return 'Δεν βρέθηκε ο λογαριασμός';
   if (code === 429) return 'Όριο κλήσεων, ξαναδοκιμάζει μετά';
   return 'Σφάλμα ' + code;
@@ -498,6 +506,85 @@ async function pollSteam(env, H, rows) {
     deltaUpdate(r, { m: st.total_matches_played || 0, w: st.total_matches_won || 0, k: st.total_kills || 0 });
   }
 }
+async function riotPuuid(env, H, r, g, hd) {
+  const m = r.handle.match(/^(.+)#([^#]+)$/);
+  if (!m) { r.err = 'Το Riot ID θέλει μορφή Όνομα#TAG'; return ''; }
+  const ck = 'puuid:' + lc(r.handle);
+  let puuid = await cacheGet(env.DB, ck);
+  if (!puuid) {
+    const a = await H.get('https://europe.api.riotgames.com/riot/account/v1/accounts/by-riot-id/' + encodeURIComponent(m[1].trim()) + '/' + encodeURIComponent(m[2].trim()), hd);
+    if (a.code !== 200) { r.err = httpErr(g, a.code); return ''; }
+    puuid = a.body.puuid; await cacheSet(env.DB, ck, puuid);
+  }
+  return puuid;
+}
+// TFT: ίδιο Riot ID και κλειδί με το LoL. WIN = 1η θέση, TOP4 = θέσεις 1-4.
+async function pollTft(env, H, rows) {
+  const hd = { 'X-Riot-Token': apiKey(env, 'TFT') };
+  for (const r of rows) {
+    if (H.left() < 2) return;
+    r.touched = true;
+    const puuid = await riotPuuid(env, H, r, 'TFT', hd);
+    if (!puuid) continue;
+    const ids = await H.get('https://europe.api.riotgames.com/tft/match/v1/matches/by-puuid/' + puuid + '/ids?startTime=' + Math.floor(r.from_ts / 1000) + '&count=20', hd);
+    if (ids.code !== 200) { r.err = httpErr('TFT', ids.code); continue; }
+    r.err = '';
+    for (const id of ids.body || []) {
+      if (r.seen.indexOf(id) >= 0) continue;
+      if (H.left() < 1) break;
+      const g = await H.get('https://europe.api.riotgames.com/tft/match/v1/matches/' + id, hd);
+      if (g.code !== 200) continue;
+      r.seen.push(id);
+      const info = (g.body && g.body.info) || {};
+      if ((info.game_datetime || 0) < r.from_ts) continue; // παλιό
+      const me = (info.participants || []).find(x => x.puuid === puuid);
+      if (!me || !me.placement) continue;
+      r.matches++;
+      if (me.placement === 1) r.wins++;
+      if (me.placement <= 4) r.top4++;
+    }
+  }
+}
+// Dota 2 μέσω OpenDota: μία κλήση ανά παίκτη. Θέλει «Expose Public Match Data» ανοιχτό στο Dota 2.
+const STEAM64_BASE = 76561197960265728n;
+async function dotaAccount(env, H, r) {
+  const h = String(r.handle).trim();
+  const id64 = (h.match(/(7656\d{13})/) || [])[1];
+  if (id64) return String(BigInt(id64) - STEAM64_BASE);
+  if (/^\d{3,10}$/.test(h)) return h; // Friend ID από το Dota 2
+  // link προφίλ με όνομα (steamcommunity.com/id/...): χρειάζεται το STEAM_KEY
+  const key = String(env.STEAM_KEY || '').trim(), v = h.replace(/\/+$/, '').split('/').pop().trim();
+  if (!key || !v) return '';
+  const ck = 'steamid:' + lc(v);
+  let sid = await cacheGet(env.DB, ck);
+  if (!sid) {
+    const res = await H.get('https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key=' + encodeURIComponent(key) + '&vanityurl=' + encodeURIComponent(v));
+    sid = res.code === 200 && res.body && res.body.response && res.body.response.success === 1 ? res.body.response.steamid : '';
+    if (sid) await cacheSet(env.DB, ck, sid);
+  }
+  return sid ? String(BigInt(sid) - STEAM64_BASE) : '';
+}
+async function pollDota(env, H, rows) {
+  const k = String(env.OPENDOTA_KEY || '').trim(), qk = k ? '?api_key=' + encodeURIComponent(k) : '';
+  for (const r of rows) {
+    if (H.left() < 2) return;
+    r.touched = true;
+    const acc = await dotaAccount(env, H, r);
+    if (!acc) { r.err = 'Δεν βρέθηκε ο λογαριασμός Dota 2 (βάλε το Friend ID ή το link του Steam προφίλ)'; continue; }
+    const res = await H.get('https://api.opendota.com/api/players/' + acc + '/recentMatches' + qk);
+    if (res.code !== 200 || !Array.isArray(res.body)) { r.err = httpErr('DOTA', res.code); continue; }
+    r.err = res.body.length ? '' : 'Κανένα ματς: άνοιξε το «Expose Public Match Data» στο Dota 2';
+    for (const x of res.body) {
+      const id = String(x.match_id);
+      if (r.seen.indexOf(id) >= 0) continue;
+      if ((x.start_time || 0) * 1000 < r.from_ts) continue; // παλιό, ξανακοιτιέται φθηνά (ίδια κλήση)
+      if ((x.duration || 0) < 300) { r.seen.push(id); continue; } // remake / εγκατάλειψη στην αρχή
+      r.seen.push(id);
+      r.matches++; r.kills += Number(x.kills) || 0;
+      if ((x.player_slot < 128) === !!x.radiant_win) r.wins++;
+    }
+  }
+}
 function deltaUpdate(r, cur) {
   r.err = '';
   if (r.base.m === undefined) { r.base = { m: cur.m, w: cur.w, k: cur.k }; return; } // πρώτος έλεγχος = σημείο εκκίνησης
@@ -506,23 +593,24 @@ function deltaUpdate(r, cur) {
 
 async function pollGames(env, c) {
   const db = env.DB;
-  if (!GAMES.some(g => apiKey(env, g))) return { checked: 0, awarded: 0, msg: 'Δεν έχει μπει κανένα κλειδί (RIOT_KEY / STEAM_KEY / PUBG_KEY).' };
-  const sess = (await db.prepare("SELECT e.nick, e.day, MIN(e.ts) AS t, p.riot, p.steam, p.pubg FROM events e JOIN players p ON p.nick = e.nick WHERE e.kind = 'visit' AND e.ts > ? AND p.status = 'approved' GROUP BY e.nick, e.day").bind(c.now - SESSION_MS).all()).results;
+  const sess = (await db.prepare("SELECT e.nick, e.day, MIN(e.ts) AS t, p.riot, p.steam, p.pubg, p.dota FROM events e JOIN players p ON p.nick = e.nick WHERE e.kind = 'visit' AND e.ts > ? AND p.status = 'approved' GROUP BY e.nick, e.day").bind(c.now - SESSION_MS).all()).results;
   if (!sess.length) return { checked: 0, awarded: 0, msg: 'Κανείς δεν έχει κάνει check-in τις τελευταίες 16 ώρες.' };
   const old = (await db.prepare('SELECT * FROM api_rows WHERE day >= ?').bind(ymd(c.now - 2 * 864e5)).all()).results;
   const byKey = {}; for (const r of old) byKey[r.day + '|' + r.nick + '|' + r.g] = r;
-  const work = { PUBG: [], LOL: [], CS2: [] };
+  const work = { PUBG: [], LOL: [], CS2: [], TFT: [], DOTA: [] };
+  const HANDLE = { PUBG: 'pubg', LOL: 'riot', TFT: 'riot', CS2: 'steam', DOTA: 'dota' };
   for (const s of sess) for (const g of GAMES) {
-    const h = String(g === 'PUBG' ? s.pubg : g === 'LOL' ? s.riot : s.steam || '').trim();
+    const h = String(s[HANDLE[g]] || '').trim();
     if (!h || !apiKey(env, g)) continue;
     const o = byKey[s.day + '|' + s.nick + '|' + g];
-    const r = o ? Object.assign({}, o, { base: JSON.parse(o.base || '{}'), seen: JSON.parse(o.seen || '[]') }) : { day: s.day, nick: s.nick, g, matches: 0, wins: 0, kills: 0, base: {}, seen: [], err: '' };
+    const r = o ? Object.assign({}, o, { base: JSON.parse(o.base || '{}'), seen: JSON.parse(o.seen || '[]') }) : { day: s.day, nick: s.nick, g, matches: 0, wins: 0, kills: 0, top4: 0, base: {}, seen: [], err: '' };
+    r.top4 = r.top4 || 0;
     r.from_ts = s.t - BEFORE_MS; r.handle = h;
     work[g].push(r);
   }
   // Πρώτα όσοι ελέγχθηκαν παλιότερα, για να μοιράζονται δίκαια οι κλήσεις
   for (const g of GAMES) work[g].sort((a, b) => (a.checked || 0) - (b.checked || 0));
-  const H = makeHttp(), fns = { PUBG: pollPubg, LOL: pollLol, CS2: pollSteam }, done = [];
+  const H = makeHttp(), fns = { PUBG: pollPubg, LOL: pollLol, CS2: pollSteam, TFT: pollTft, DOTA: pollDota }, done = [];
   for (const g of GAMES) {
     if (!work[g].length || H.left() < 2) continue;
     try { await fns[g](env, H, work[g]); } catch (e) { if (String(e.message) !== 'BUDGET') work[g].forEach(r => { r.err = String(e.message || e).slice(0, 120); }); }
@@ -531,10 +619,10 @@ async function pollGames(env, c) {
   if (done.length) {
     const st = [];
     for (const r of done) {
-      st.push(db.prepare('INSERT OR REPLACE INTO api_rows (day, nick, g, from_ts, matches, wins, kills, base, seen, checked, err) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(r.day, r.nick, r.g, r.from_ts, r.matches, r.wins, r.kills, JSON.stringify(r.base || {}), JSON.stringify((r.seen || []).slice(-60)), c.now, r.err || ''));
+      st.push(db.prepare('INSERT OR REPLACE INTO api_rows (day, nick, g, from_ts, matches, wins, kills, top4, base, seen, checked, err) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(r.day, r.nick, r.g, r.from_ts, r.matches, r.wins, r.kills, r.top4 || 0, JSON.stringify(r.base || {}), JSON.stringify((r.seen || []).slice(-60)), c.now, r.err || ''));
       // Σύνολα μήνα για την καρτέλα του παίκτη
-      st.push(db.prepare("INSERT OR REPLACE INTO game_stats (nick, month, g, wins, kills, matches) SELECT nick, ?1, g, SUM(wins), SUM(kills), SUM(matches) FROM api_rows WHERE nick = ?2 AND g = ?3 AND day LIKE ?1 || '%' GROUP BY nick, g")
+      st.push(db.prepare("INSERT OR REPLACE INTO game_stats (nick, month, g, wins, kills, matches, top4) SELECT nick, ?1, g, SUM(wins), SUM(kills), SUM(matches), SUM(top4) FROM api_rows WHERE nick = ?2 AND g = ?3 AND day LIKE ?1 || '%' GROUP BY nick, g")
         .bind(r.day.slice(0, 7), r.nick, r.g));
     }
     await db.batch(st);
@@ -549,7 +637,7 @@ async function awardApi(env, c, nicks) {
   if (!act.length || !nicks.length) return 0;
   const q = nicks.map(() => '?').join(',');
   const [rowsR, evR] = await db.batch([
-    db.prepare('SELECT nick, day, g, wins, kills, matches FROM api_rows WHERE day >= ? AND nick IN (' + q + ')').bind(c.month + '-01', ...nicks),
+    db.prepare('SELECT nick, day, g, wins, kills, matches, top4 FROM api_rows WHERE day >= ? AND nick IN (' + q + ')').bind(c.month + '-01', ...nicks),
     db.prepare("SELECT nick, ref_id, day, week, month FROM events WHERE month = ? AND ref_id != '' AND nick IN (" + q + ')').bind(c.month, ...nicks)
   ]);
   const st = [];
@@ -557,8 +645,8 @@ async function awardApi(env, c, nicks) {
   for (const nick of nicks) {
     const rows = rowsR.results.filter(r => r.nick === nick), evs = evR.results.filter(e => e.nick === nick);
     for (const x of act) {
-      const per = String(x.per || '').toUpperCase(), f = x.r.metric === 'WIN' ? 'wins' : x.r.metric === 'KILL' ? 'kills' : 'matches';
-      const total = rows.filter(r => x.r.games.indexOf(r.g) >= 0 && (per === 'ΗΜΕΡΑ' ? r.day === c.day : per === 'ΕΒΔΟΜΑΔΑ' ? r.day >= c.week : true)).reduce((a, r) => a + r[f], 0);
+      const per = String(x.per || '').toUpperCase(), f = METRIC_COL[x.r.metric] || 'matches';
+      const total = rows.filter(r => x.r.games.indexOf(r.g) >= 0 && (per === 'ΗΜΕΡΑ' ? r.day === c.day : per === 'ΕΒΔΟΜΑΔΑ' ? r.day >= c.week : true)).reduce((a, r) => a + (r[f] || 0), 0);
       const times = Math.floor(total / x.r.n), cap = capOf(x), max = cap > 0 ? Math.min(times, cap) : times;
       for (let k = usedIn(evs, x, c); k < max; k++) {
         st.push(...awardStmts(db, c, nick, x.kind === 'bounty' ? 'bounty' : 'challenge', x.pts, { em: x.emoji, txt: 'ολοκλήρωσε «' + x.title + '»', ref_id: x.id, goal: goalOf(x, x.r) }));
@@ -575,7 +663,7 @@ async function awardApi(env, c, nicks) {
 const SEED_CH = [
   ['A_VISIT', 0, 'Πάντα', '🕹️', 'Επίσκεψη', 'Σκάναρε το QR στην οθόνη του PC σου. Μία φορά τη μέρα.', 100, 1, 'ΗΜΕΡΑ', 0, 0, ''],
   ['A_FRIEND', 0, 'Πάντα', '🤝', 'Έφερα φίλο', 'Ο φίλος σου γράφεται και σε διαλέγει στην εγγραφή. Μετράει αυτόματα.', 750, 3, 'ΕΒΔΟΜΑΔΑ', 1, 0, ''],
-  ['A_GAMES', 0, 'Πάντα', '🎮', 'Grinder', '5 ματς στο μαγαζί μέσα στην εβδομάδα (LoL, PUBG, CS2). Μετράει μόνο του.', 200, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY MATCH 5'],
+  ['A_GAMES', 0, 'Πάντα', '🎮', 'Grinder', '5 ματς στο μαγαζί μέσα στην εβδομάδα (LoL, TFT, PUBG, CS2, Dota 2). Μετράει μόνο του.', 200, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY MATCH 5'],
   ['S_STR3', 0, 'Πάντα', '🔥', 'Streak 3 εβδομάδων', 'Κάνε check-in τουλάχιστον μία φορά την εβδομάδα, 3 εβδομάδες στη σειρά. Μετράει μόνο του.', 150, 0, 'ΣΕΖΟΝ', 0, 0, 'STREAK 3'],
   ['S_STR5', 0, 'Πάντα', '🔥', 'Streak 5 εβδομάδων', '5 εβδομάδες στη σειρά με check-in. Μετράει μόνο του.', 250, 0, 'ΣΕΖΟΝ', 0, 0, 'STREAK 5'],
   ['S_STR10', 0, 'Πάντα', '🔥', 'Streak 10 εβδομάδων', '10 εβδομάδες στη σειρά με check-in. Μετράει μόνο του.', 500, 0, 'ΣΕΖΟΝ', 0, 0, 'STREAK 10'],
@@ -585,30 +673,35 @@ const SEED_CH = [
   ['A_T3', 0, 'Τουρνουά', '🥉', '3η θέση τουρνουά', 'Τρίτη θέση σε τουρνουά.', 500, 1, 'ΗΜΕΡΑ', 0, 0, ''],
   ['B_EARLY', -1, 'Bounty', '🌅', 'Early bird', 'Κάνε check-in πριν τις 14:00.', 150, 1, 'ΗΜΕΡΑ', 0, 0, 'CHECKIN 6-14'],
   ['B_LATE', -1, 'Bounty', '🌙', 'Βραδινή βάρδια', 'Κάνε check-in μετά τις 21:00.', 150, 1, 'ΗΜΕΡΑ', 0, 0, 'CHECKIN 21-05'],
-  ['B_GAMES', -1, 'Bounty', '🎮', '3 ματς σήμερα', 'Παίξε 3 ματς σε LoL, PUBG ή CS2 σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'ANY MATCH 3'],
-  ['B_WIN2', -1, 'Bounty', '🏆', 'Διπλή νίκη', '2 νίκες σε LoL, PUBG ή CS2 σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'ANY WIN 2'],
-  ['B_KILLS', -1, 'Bounty', '💥', '20 kills', '20 kills σε LoL, PUBG ή CS2 σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'ANY KILL 20'],
+  ['B_GAMES', -1, 'Bounty', '🎮', '3 ματς σήμερα', 'Παίξε 3 ματς σε LoL, TFT, PUBG, CS2 ή Dota 2 σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'ANY MATCH 3'],
+  ['B_WIN2', -1, 'Bounty', '🏆', 'Διπλή νίκη', '2 νίκες σε LoL, TFT (1η θέση), PUBG, CS2 ή Dota 2 σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'ANY WIN 2'],
+  ['B_KILLS', -1, 'Bounty', '💥', '20 kills', '20 kills σε LoL, PUBG, CS2 ή Dota 2 σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'ANY KILL 20'],
   ['B_CS2', -1, 'Bounty', '🎯', 'CS2 νίκη', 'Κέρδισε 1 ματς CS2 σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'CS2 WIN 1'],
   ['B_PUBG', -1, 'Bounty', '🔫', 'PUBG hunter', '5 kills σε PUBG σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'PUBG KILL 5'],
   ['B_LOL', -1, 'Bounty', '⚔️', 'Rift win', 'Κέρδισε 1 ματς LoL σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'LOL WIN 1'],
-  ['W1_A', 1, 'Skill', '🏆', 'Πρώτες νίκες', '2 νίκες στο μαγαζί σε LoL, PUBG ή CS2. Μετράει μόνο του.', 400, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY WIN 2'],
+  ['B_TFT4', -1, 'Bounty', '♟️', 'Top 4', 'Τερμάτισε στο Top 4 σε ένα ματς TFT σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'TFT TOP4 1'],
+  ['B_TFT1', -1, 'Bounty', '👑', 'TFT νίκη', 'Βγες 1ος σε ματς TFT σήμερα στο μαγαζί.', 200, 1, 'ΗΜΕΡΑ', 1, 0, 'TFT WIN 1'],
+  ['B_DOTA', -1, 'Bounty', '🛡️', 'Dota νίκη', 'Κέρδισε 1 ματς Dota 2 σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'DOTA WIN 1'],
+  ['W1_A', 1, 'Skill', '🏆', 'Πρώτες νίκες', '2 νίκες στο μαγαζί σε LoL, TFT (1η θέση), PUBG, CS2 ή Dota 2. Μετράει μόνο του.', 400, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY WIN 2'],
   ['W1_B', 1, 'Μαγαζί', '📅', '3 μέρες παιχνιδιού', 'Κάνε check-in 3 διαφορετικές μέρες. Μετράει μόνο του.', 500, 1, 'ΕΒΔΟΜΑΔΑ', 0, 3, ''],
   ['W1_C', 1, 'Μαγαζί', '🌅', 'Πρωινός παίκτης', 'Κάνε check-in πριν τις 15:00. Μετράει μόνο του.', 250, 1, 'ΕΒΔΟΜΑΔΑ', 0, 0, 'CHECKIN 6-15'],
+  ['W1_D', 1, 'Skill', '♟️', 'Top 4 x3', '3 φορές Top 4 σε TFT στο μαγαζί. Μετράει μόνο του.', 400, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'TFT TOP4 3'],
   ['W2_A', 2, 'Skill', '🍗', 'Chicken dinner', 'Νίκη σε PUBG στο μαγαζί. Μετράει μόνο του.', 600, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'PUBG WIN 1'],
   ['W2_B', 2, 'Μαγαζί', '🌙', 'Weekend warrior', 'Κάνε check-in Παρασκευή ή Σάββατο μετά τις 18:00. Μετράει μόνο του.', 300, 1, 'ΕΒΔΟΜΑΔΑ', 0, 0, 'CHECKIN FRI,SAT 18-05'],
   ['W2_C', 2, 'Skill', '💣', 'Bomb squad', '2 νίκες σε CS2 στο μαγαζί. Μετράει μόνο του.', 500, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'CS2 WIN 2'],
-  ['W3_A', 3, 'Skill', '🔥', 'Hat-trick', '3 νίκες στο μαγαζί σε LoL, PUBG ή CS2. Μετράει μόνο του.', 600, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY WIN 3'],
+  ['W3_A', 3, 'Skill', '🔥', 'Hat-trick', '3 νίκες στο μαγαζί σε LoL, TFT (1η θέση), PUBG, CS2 ή Dota 2. Μετράει μόνο του.', 600, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY WIN 3'],
   ['W3_B', 3, 'Μαγαζί', '🦉', 'Night owl', 'Κάνε check-in μετά τις 23:00. Αν είσαι ήδη μέσα από νωρίτερα, σκάναρε ξανά το QR. Μετράει μόνο του.', 300, 1, 'ΕΒΔΟΜΑΔΑ', 0, 0, 'CHECKIN 23-05'],
   ['W3_C', 3, 'Skill', '⚔️', 'Rift week', '2 νίκες σε LoL στο μαγαζί. Μετράει μόνο του.', 400, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'LOL WIN 2'],
-  ['W4_A', 4, 'Skill', '💀', 'Kill spree', '30 kills στο μαγαζί σε LoL, PUBG ή CS2. Μετράει μόνο του.', 600, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY KILL 30'],
+  ['W4_A', 4, 'Skill', '💀', 'Kill spree', '30 kills στο μαγαζί σε LoL, PUBG, CS2 ή Dota 2. Μετράει μόνο του.', 600, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY KILL 30'],
   ['W4_B', 4, 'Μαγαζί', '🏃', 'Marathon', '8 ματς στο μαγαζί μέσα στην εβδομάδα. Μετράει μόνο του.', 400, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY MATCH 8'],
   ['W4_C', 4, 'Τουρνουά', '🏁', 'Τουρνουά μήνα', 'Παίξε στο μηνιαίο τουρνουά του μαγαζιού.', 500, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, ''],
-  ['W5_A', 5, 'Skill', '🌟', 'Grand finale', '5 νίκες στο μαγαζί σε LoL, PUBG ή CS2. Μετράει μόνο του.', 750, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY WIN 5'],
+  ['W4_D', 4, 'Skill', '🛡️', 'Ancient breaker', '2 νίκες σε Dota 2 στο μαγαζί. Μετράει μόνο του.', 500, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'DOTA WIN 2'],
+  ['W5_A', 5, 'Skill', '🌟', 'Grand finale', '5 νίκες στο μαγαζί σε LoL, TFT (1η θέση), PUBG, CS2 ή Dota 2. Μετράει μόνο του.', 750, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY WIN 5'],
   ['W5_B', 5, 'Μαγαζί', '📅', '3 μέρες παιχνιδιού', 'Κάνε check-in 3 διαφορετικές μέρες. Μετράει μόνο του.', 500, 1, 'ΕΒΔΟΜΑΔΑ', 0, 3, ''],
   ['W5_C', 5, 'Μαγαζί', '💼', 'Weekday hero', 'Κάνε check-in Δευτέρα έως Πέμπτη. Μετράει μόνο του.', 250, 1, 'ΕΒΔΟΜΑΔΑ', 0, 0, 'CHECKIN MON,TUE,WED,THU 6-05']
 ];
-function chInsert(db, x) {
-  return db.prepare('INSERT OR REPLACE INTO challenges (id, kind, title, descr, emoji, cat, pts, auto, api, week_from, week_to, goal, rule, slot, lim, per, visits) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+function chInsert(db, x, verb) {
+  return db.prepare((verb || 'INSERT OR REPLACE') + ' INTO challenges (id, kind, title, descr, emoji, cat, pts, auto, api, week_from, week_to, goal, rule, slot, lim, per, visits) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .bind(String(x.id), String(x.kind || 'weekly'), String(x.title || ''), String(x.desc || x.descr || ''), String(x.emoji || '🎯'), String(x.cat || 'Skill'), Number(x.pts || 0),
       x.auto ? 1 : 0, String(x.api || ''), String(x.week_from || ''), String(x.week_to || ''), x.goal === 0 || x.goal === false ? 0 : 1,
       typeof x.rule === 'string' ? x.rule : x.rule ? JSON.stringify(x.rule) : '', Number(x.slot) || 0, x.lim === undefined || x.lim === '' || x.lim === null ? 1 : Number(x.lim), String(x.per || 'ΕΒΔΟΜΑΔΑ'), Number(x.visits) || 0);
@@ -618,7 +711,13 @@ let MIGRATED = false;
 async function migrate(db) {
   if (MIGRATED) return;
   const v = await db.prepare("SELECT value FROM settings WHERE key = 'schema_v'").first().catch(() => null);
-  if (v && Number(v.value) >= 2) { MIGRATED = true; return; }
+  const ver = v ? Number(v.value) : 0;
+  if (ver >= 3) { MIGRATED = true; return; }
+  if (ver < 2) await migrateV2(db);
+  await migrateV3(db);
+  MIGRATED = true;
+}
+async function migrateV2(db) {
   for (const col of ['slot INTEGER NOT NULL DEFAULT 0', 'lim INTEGER NOT NULL DEFAULT 1', "per TEXT NOT NULL DEFAULT 'ΕΒΔΟΜΑΔΑ'", 'visits INTEGER NOT NULL DEFAULT 0']) {
     try { await db.prepare('ALTER TABLE challenges ADD COLUMN ' + col).run(); } catch (e) { /* υπάρχει ήδη */ }
   }
@@ -630,7 +729,24 @@ async function migrate(db) {
     ...SEED_CH.map(s => chInsert(db, seedRow(s))),
     db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_v', '2')")
   ]);
-  MIGRATED = true;
+}
+// v3: TFT + Dota 2. Δεν σβήνει τίποτα: προσθέτει στήλες, τα νέα challenges και ενημερώνει τις περιγραφές «LoL, PUBG ή CS2».
+const V3_NEW = ['B_TFT4', 'B_TFT1', 'B_DOTA', 'W1_D', 'W4_D'];
+async function migrateV3(db) {
+  for (const [t, col] of [['players', "dota TEXT DEFAULT ''"], ['api_rows', 'top4 INTEGER NOT NULL DEFAULT 0'], ['game_stats', 'top4 INTEGER NOT NULL DEFAULT 0']]) {
+    try { await db.prepare('ALTER TABLE ' + t + ' ADD COLUMN ' + col).run(); } catch (e) { /* υπάρχει ήδη */ }
+  }
+  const rep = (a, b) => db.prepare('UPDATE challenges SET descr = REPLACE(descr, ?, ?)').bind(a, b);
+  await db.batch([
+    rep('(LoL, PUBG, CS2)', '(LoL, TFT, PUBG, CS2, Dota 2)'),
+    rep('kills σε LoL, PUBG ή CS2', 'kills σε LoL, PUBG, CS2 ή Dota 2'),
+    rep('kills στο μαγαζί σε LoL, PUBG ή CS2', 'kills στο μαγαζί σε LoL, PUBG, CS2 ή Dota 2'),
+    rep('νίκες σε LoL, PUBG ή CS2', 'νίκες σε LoL, TFT (1η θέση), PUBG, CS2 ή Dota 2'),
+    rep('νίκες στο μαγαζί σε LoL, PUBG ή CS2', 'νίκες στο μαγαζί σε LoL, TFT (1η θέση), PUBG, CS2 ή Dota 2'),
+    rep('ματς σε LoL, PUBG ή CS2', 'ματς σε LoL, TFT, PUBG, CS2 ή Dota 2'),
+    ...SEED_CH.filter(x => V3_NEW.indexOf(x[0]) >= 0).map(x => chInsert(db, seedRow(x), 'INSERT OR IGNORE')),
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_v', '3')")
+  ]);
 }
 
 async function hRegister(env, b) {
@@ -643,8 +759,8 @@ async function hRegister(env, b) {
   let ref = '';
   if (b.ref) { const r = await playerByNick(db, b.ref); if (!r || r.status !== 'approved') return { ok: false, msg: 'Δεν βρέθηκε ο φίλος σου στη λίστα.' }; ref = r.nick; }
   const salt = randHex(8);
-  await db.prepare('INSERT INTO players (nick, nick_lc, pin_salt, pin_hash, status, riot, steam, pubg, ref, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
-    .bind(nick, nick.toLowerCase(), salt, await pinHash(salt, pin), 'pending', clean(b.riot, 30), clean(b.steam, 120), clean(b.pubg, 40), ref, Date.now()).run();
+  await db.prepare('INSERT INTO players (nick, nick_lc, pin_salt, pin_hash, status, riot, steam, pubg, dota, ref, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(nick, nick.toLowerCase(), salt, await pinHash(salt, pin), 'pending', clean(b.riot, 30), clean(b.steam, 120), clean(b.pubg, 40), clean(b.dota, 120), ref, Date.now()).run();
   return { ok: true, nick };
 }
 
@@ -652,8 +768,8 @@ async function hSaveGames(env, b) {
   const db = env.DB, p = await playerByTok(db, b.tok);
   if (!p) return { ok: false, login: true, msg: 'Κάνε ξανά login.' };
   if (!p.games_open) return { ok: false, msg: 'Ζήτα από τον πάγκο να ξεκλειδώσει την αλλαγή.' };
-  const linked = { riot: clean(b.riot, 30), steam: clean(b.steam, 120), pubg: clean(b.pubg, 40) };
-  await db.prepare('UPDATE players SET riot = ?, steam = ?, pubg = ?, games_open = 0 WHERE nick = ?').bind(linked.riot, linked.steam, linked.pubg, p.nick).run();
+  const linked = { riot: clean(b.riot, 30), steam: clean(b.steam, 120), pubg: clean(b.pubg, 40), dota: clean(b.dota, 120) };
+  await db.prepare('UPDATE players SET riot = ?, steam = ?, pubg = ?, dota = ?, games_open = 0 WHERE nick = ?').bind(linked.riot, linked.steam, linked.pubg, linked.dota, p.nick).run();
   return { ok: true, msg: 'Αποθηκεύτηκε. Η αλλαγή κλείδωσε ξανά.', linked };
 }
 
@@ -694,7 +810,7 @@ async function hAdmin(env, b) {
 
   if (op === 'list') {
     const [pl, xm, cl, tiers, chs, goals, pcs, S] = await db.batch([
-      db.prepare('SELECT nick, status, riot, steam, pubg, ref, badge, games_open, streak, last_day, created_at FROM players ORDER BY status DESC, nick_lc'),
+      db.prepare('SELECT nick, status, riot, steam, pubg, dota, ref, badge, games_open, streak, last_day, created_at FROM players ORDER BY status DESC, nick_lc'),
       db.prepare('SELECT nick, xp FROM xp_month WHERE month = ?').bind(c.month),
       db.prepare('SELECT nick, code FROM claims WHERE month = ?').bind(c.month),
       db.prepare('SELECT * FROM tiers ORDER BY n'),
@@ -710,7 +826,7 @@ async function hAdmin(env, b) {
     const hasStaff = S.results.some(r => r.key === 'staff_key_hash' && r.value);
     if (role !== 'owner') return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results };
     const keys = {}; for (const g of GAMES) keys[g] = !!apiKey(env, g);
-    const apiRecent = (await db.prepare('SELECT day, nick, g, matches, wins, kills, checked, err FROM api_rows ORDER BY checked DESC LIMIT 15').all()).results;
+    const apiRecent = (await db.prepare('SELECT day, nick, g, matches, wins, kills, top4, checked, err FROM api_rows ORDER BY checked DESC LIMIT 15').all()).results;
     return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, pcs: pcs.results, settings, hasStaff, games: { keys, recent: apiRecent } };
   }
   if (op === 'approve') { const p = await P(); await db.prepare("UPDATE players SET status = 'approved' WHERE nick = ?").bind(p.nick).run(); return done(); }

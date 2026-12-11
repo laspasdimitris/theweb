@@ -2021,10 +2021,11 @@ function vJoin() {
     '<div class="row2"><div><label>PIN 4 ψηφία * <small>(για να μπαίνεις)</small></label><input class="inp pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></div>' +
     '<div><label>Ξανά το PIN *</label><input class="inp pin" name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></div></div>' +
     '<div class="k" style="margin-top:20px">🎮 Λογαριασμοί παιχνιδιών <span class="muted" style="text-transform:none;letter-spacing:0">· προαιρετικά, για αυτόματους πόντους</span></div>' +
-    '<div class="row2"><div><label>Riot ID (LoL) <small>Όνομα#TAG</small></label><input class="inp" name="riot" maxlength="30" placeholder="Nikos#EUW" autocapitalize="off"></div>' +
-    '<div><label>Steam <small>(link προφίλ)</small></label><input class="inp" name="steam" maxlength="120" placeholder="steamcommunity.com/id/…" autocapitalize="off"></div>' +
-    '<div><label>PUBG <small>(ακριβώς το in-game όνομα)</small></label><input class="inp" name="pubg" maxlength="40" autocapitalize="off"></div></div>' +
-    '<p class="sm muted" style="margin:8px 0 0">Μετράνε μόνο τα ματς που παίζεις στο μαγαζί μετά το check-in. Για το CS2 το Steam προφίλ και τα Game details πρέπει να είναι <b style="color:#fff">δημόσια</b>.</p>' +
+    '<div class="row2"><div><label>Riot ID (LoL + TFT) <small>Όνομα#TAG</small></label><input class="inp" name="riot" maxlength="30" placeholder="Nikos#EUW" autocapitalize="off"></div>' +
+    '<div><label>Steam (CS2) <small>(link προφίλ)</small></label><input class="inp" name="steam" maxlength="120" placeholder="steamcommunity.com/id/…" autocapitalize="off"></div>' +
+    '<div><label>PUBG <small>(ακριβώς το in-game όνομα)</small></label><input class="inp" name="pubg" maxlength="40" autocapitalize="off"></div>' +
+    '<div><label>Dota 2 <small>(Friend ID ή link Steam προφίλ)</small></label><input class="inp" name="dota" maxlength="120" placeholder="π.χ. 123456789" autocapitalize="off"></div></div>' +
+    '<p class="sm muted" style="margin:8px 0 0">Μετράνε μόνο τα ματς που παίζεις στο μαγαζί μετά το check-in. Για το CS2 το Steam προφίλ και τα Game details πρέπει να είναι <b style="color:#fff">δημόσια</b>. Στο Dota 2: Settings → Options → Social → <b style="color:#fff">Expose Public Match Data</b> ανοιχτό, αλλιώς δεν βλέπουμε τα ματς.</p>' +
     '<label class="chk"><input type="checkbox" id="hasref"> 🤝 Με έφερε φίλος</label>' +
     '<div id="refbox" style="display:none"><label>Ποιος σε έφερε; <small>(διάλεξε από τη λίστα)</small></label><input class="inp" name="ref" list="plist" placeholder="Γράψε για αναζήτηση…" autocapitalize="off"><datalist id="plist">' + opts + '</datalist></div>' +
     '<input class="hp" name="hp" tabindex="-1" aria-hidden="true">' +
@@ -2077,22 +2078,25 @@ function statsHtml() {
   return '<h3 style="margin-top:22px">Τα στατιστικά σου</h3><div class="stg">' +
     '<div class="glass stc rise"><div class="stn">🎯 Challenges</div><div class="strow">' + box('Ολοκληρωμένα', MS.challenges.m, MS.challenges.a) + '</div></div>' +
     '<div class="glass stc rise"><div class="stn">🔥 Streak</div><div class="strow"><div class="st"><div class="stt">Τώρα</div><div class="stv">' + MS.streak.now + '</div><div class="sts">εβδομάδες στη σειρά</div></div><div class="st"><div class="stt">Καλύτερο</div><div class="stv gold">' + MS.streak.best + '</div><div class="sts">εβδομάδες</div></div></div></div>' +
-    g.map((x, i) => '<div class="glass stc rise" style="--i:' + (i + 2) + '"><div class="stn">' + ({ LOL: '⚔️', PUBG: '🍗', CS2: '💣', FN: '🪂' }[x.g] || '🎮') + ' ' + esc(x.name) + '</div><div class="strow">' + box('Νίκες', x.m.wins, x.a.wins) + box('Kills', x.m.kills, x.a.kills) + box('Ματς', x.m.matches, x.a.matches) + '</div></div>').join('') +
-    '</div>' + (g.length ? '' : '<div class="glass empty" style="margin-top:10px">Δεν έχεις συνδέσει παιχνίδι ακόμα. Πες στον πάγκο το Riot ID, το Steam ή το PUBG όνομά σου για αυτόματους πόντους.</div>') +
+    g.map((x, i) => '<div class="glass stc rise" style="--i:' + (i + 2) + '"><div class="stn">' + ({ LOL: '⚔️', PUBG: '🍗', CS2: '💣', TFT: '♟️', DOTA: '🛡️' }[x.g] || '🎮') + ' ' + esc(x.name) + '</div><div class="strow">' + (x.g === 'TFT' ? box('1η θέση', x.m.wins, x.a.wins) + box('Top 4', x.m.top4 || 0, x.a.top4 || 0) : box('Νίκες', x.m.wins, x.a.wins) + box('Kills', x.m.kills, x.a.kills)) + box('Ματς', x.m.matches, x.a.matches) + '</div></div>').join('') +
+    '</div>' + (g.length ? '' : '<div class="glass empty" style="margin-top:10px">Δεν έχεις συνδέσει παιχνίδι ακόμα. Πες στον πάγκο το Riot ID, το Steam, το PUBG όνομα ή το Dota 2 ID σου για αυτόματους πόντους.</div>') +
     '<p class="sm muted" style="margin-top:8px">Μετράνε μόνο τα ματς στο μαγαζί, μετά το check-in.</p>' + gamesHtml();
 }
 function gamesHtml() {
   const l = MS.linked || {}, v = x => x ? esc(x) : '<span class="dim">—</span>';
   if (MS.gamesOpen) return '<h3 style="margin-top:22px">Οι λογαριασμοί σου</h3><form class="glass form rise" id="gf">' +
     '<div class="sm" style="color:#ffb34d;margin-bottom:6px">🔓 Ο πάγκος ξεκλείδωσε την αλλαγή. Με την αποθήκευση κλειδώνει ξανά.</div>' +
-    '<label>Riot ID (LoL) <small>Όνομα#TAG</small></label><input class="inp" name="riot" maxlength="30" value="' + esc(l.riot || '') + '" placeholder="Nikos#EUW" autocapitalize="off">' +
-    '<label>Steam <small>(link προφίλ, δημόσιο)</small></label><input class="inp" name="steam" maxlength="120" value="' + esc(l.steam || '') + '" placeholder="steamcommunity.com/id/…" autocapitalize="off">' +
+    '<label>Riot ID (LoL + TFT) <small>Όνομα#TAG</small></label><input class="inp" name="riot" maxlength="30" value="' + esc(l.riot || '') + '" placeholder="Nikos#EUW" autocapitalize="off">' +
+    '<label>Steam (CS2) <small>(link προφίλ, δημόσιο)</small></label><input class="inp" name="steam" maxlength="120" value="' + esc(l.steam || '') + '" placeholder="steamcommunity.com/id/…" autocapitalize="off">' +
     '<label>PUBG <small>(ακριβώς το in-game όνομα)</small></label><input class="inp" name="pubg" maxlength="40" value="' + esc(l.pubg || '') + '" autocapitalize="off">' +
+    '<label>Dota 2 <small>(Friend ID ή link Steam προφίλ)</small></label><input class="inp" name="dota" maxlength="120" value="' + esc(l.dota || '') + '" placeholder="π.χ. 123456789" autocapitalize="off">' +
+    '<p class="sm muted" style="margin:6px 0 0">Στο Dota 2: Settings → Options → Social → <b style="color:#fff">Expose Public Match Data</b> ανοιχτό, αλλιώς δεν βλέπουμε τα ματς.</p>' +
     '<button class="btn red big" style="width:100%;margin-top:16px">Αποθήκευση</button><div class="msg" id="gfm"></div></form>';
   return '<h3 style="margin-top:22px">Οι λογαριασμοί σου</h3><div class="glass">' +
-    '<div class="mini"><span class="em">⚔️</span><div><b>Riot ID</b><div class="sm muted">' + v(l.riot) + '</div></div></div>' +
+    '<div class="mini"><span class="em">⚔️</span><div><b>Riot ID <span class="dim">· LoL + TFT</span></b><div class="sm muted">' + v(l.riot) + '</div></div></div>' +
     '<div class="mini"><span class="em">💣</span><div><b>Steam</b><div class="sm muted" style="word-break:break-all">' + v(l.steam) + '</div></div></div>' +
-    '<div class="mini"><span class="em">🍗</span><div><b>PUBG</b><div class="sm muted">' + v(l.pubg) + '</div></div></div></div>' +
+    '<div class="mini"><span class="em">🍗</span><div><b>PUBG</b><div class="sm muted">' + v(l.pubg) + '</div></div></div>' +
+    '<div class="mini"><span class="em">🛡️</span><div><b>Dota 2</b><div class="sm muted" style="word-break:break-all">' + v(l.dota) + '</div>' + (l.dota ? '<div class="sm dim">Θέλει «Expose Public Match Data» ανοιχτό στο Dota 2.</div>' : '') + '</div></div></div>' +
     '<p class="sm muted" style="margin-top:8px">🔒 Για αλλαγή, ζήτα από τον πάγκο «Αλλαγή στοιχείων παιχνιδιών» και μετά μπες ξανά εδώ.</p>';
 }
 function bindGames() {
