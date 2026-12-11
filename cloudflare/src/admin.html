@@ -266,10 +266,16 @@ function happyCard() {
     '<label>XP<select name="mult" style="display:block;margin-top:3px">' + [1.5, 2, 3].map(m => '<option value="' + m + '"' + (m === h.mult ? ' selected' : '') + '>x' + String(m).replace('.', ',') + '</option>').join('') + '</select></label>' +
     '<button class="btn red">Αποθήκευση</button></form></div>';
 }
+// CS2: δείχνει τα σύνολα του Steam (από το check-in → τώρα), για να φαίνεται αν το Steam ενημερώθηκε
+function steamNote(r) {
+  const x = r.steam; if (!x) return '';
+  const t = x.w > x.w0 || x.m > x.m0 ? 'Steam: νίκες ' + x.w0 + ' → ' + x.w + ', ματς ' + x.m0 + ' → ' + x.m : 'Το Steam δεν έχει γράψει ακόμα νέο ματς (σύνολα: ' + x.w + ' νίκες, ' + x.m + ' ματς)';
+  return '<br><small>' + esc(t) + '</small>';
+}
 function gamesCard() {
   const G = D.games || { keys: {}, recent: [] }, names = { LOL: 'LoL (RIOT_KEY)', TFT: 'TFT (RIOT_KEY)', CS2: 'CS2 (STEAM_KEY)', PUBG: 'PUBG (PUBG_KEY)', DOTA: 'Dota 2 (χωρίς κλειδί)' };
   const keys = Object.keys(names).map(g => '<span class="pill" style="margin:2px">' + (G.keys[g] ? '✅ ' : '⬜ ') + names[g] + '</span>').join(' ');
-  const rows = (G.recent || []).slice(0, 8).map(r => '<tr><td>' + esc(r.nick) + '</td><td>' + esc(r.g) + '</td><td>' + r.matches + ' / ' + r.wins + ' / ' + (r.g === 'TFT' ? 'top4 ' + (r.top4 || 0) : r.kills) + '</td><td class="muted">' + (r.err ? '⚠️ ' + esc(r.err) : new Date(r.checked).toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' })) + '</td></tr>').join('');
+  const rows = (G.recent || []).slice(0, 8).map(r => '<tr><td>' + esc(r.nick) + '</td><td>' + esc(r.g) + '</td><td>' + r.matches + ' / ' + r.wins + ' / ' + (r.g === 'TFT' ? 'top4 ' + (r.top4 || 0) : r.kills) + '</td><td class="muted">' + (r.err ? '⚠️ ' + esc(r.err) : new Date(r.checked).toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' }) + steamNote(r)) + '</td></tr>').join('');
   return '<div class="card full"><h3>🎮 Αυτόματα από τα παιχνίδια</h3><p class="muted" style="margin-top:-4px">Κάθε 15 λεπτά ελέγχονται όσοι έκαναν check-in και δίνονται μόνα τους τα challenges νικών/kills/ματς.</p><div>' + keys + '</div>' +
     '<p class="muted" style="margin:8px 0 0">Κανόνες στο JSON (πεδίο <code>rule</code>): <code>LOL WIN 1</code>, <code>PUBG KILL 5</code>, <code>CS2 MATCH 3</code>, <code>TFT TOP4 2</code> (θέσεις 1-4), <code>TFT WIN 1</code> (1η θέση), <code>DOTA WIN 1</code>, <code>DOTA KILL 15</code>, <code>ANY MATCH 5</code> (όλα τα παιχνίδια). Μαζί: <code>LOL,TFT MATCH 4</code>.</p>' +
     (rows ? '<table style="margin-top:10px"><tr><th>Παίκτης</th><th>Παιχνίδι</th><th>Ματς / Νίκες / Kills</th><th>Έλεγχος</th></tr>' + rows + '</table>' : '<p class="muted">Δεν έχει γίνει ακόμα έλεγχος.</p>') +

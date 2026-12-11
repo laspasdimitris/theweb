@@ -526,6 +526,7 @@ async function hCheckin(env, b) {
     // Ξανασκανάρισμα: μόνο τα challenges ώρας (π.χ. Night owl για όποιον είναι μέσα από νωρίς)
     const st = [], extra = await checkinChallenges(env, c, p, p.streak, st, true);
     if (st.length) { await db.batch(st); bust(); }
+    await steamBaseline(env, p.nick, p.steam, c).catch(e => console.error(e));
     const xm = await db.prepare('SELECT xp FROM xp_month WHERE nick = ? AND month = ?').bind(p.nick, c.month).first();
     return { ok: true, already: !extra.length, msg: extra.length ? extra.map(x => x.emoji + ' ' + x.title + ' +' + x.pts + '!').join(' ') : 'Έχεις ήδη κάνει check-in σήμερα. Καλό παιχνίδι!', xp: xm ? xm.xp : 0 };
   }
@@ -546,6 +547,7 @@ async function hCheckin(env, b) {
   const extra = await checkinChallenges(env, c, p, streak, st, false);
   await db.batch(st);
   bust();
+  await steamBaseline(env, p.nick, p.steam, c).catch(e => console.error(e));
   const xm = await db.prepare('SELECT xp FROM xp_month WHERE nick = ? AND month = ?').bind(p.nick, c.month).first();
   // Επιτεύγματα: με το νέο streak_best (το p είναι από πριν το check-in)
   const ach = await checkAch(env, Object.assign({}, p, { streak_best: Math.max(p.streak_best || 0, streak) }), c).catch(e => { console.error(e); return { fresh: [] }; });
@@ -738,27 +740,49 @@ async function pollLol(env, H, rows) {
     }
   }
 }
-async function pollSteam(env, H, rows) {
+// CS2: το Steam δίνει μόνο σύνολα όλων των εποχών, οπότε κρατάμε «σημείο εκκίνησης» (base) και μετράμε τη διαφορά.
+// Το base παίρνεται στο check-in (steamBaseline) για να μη χάνεται ματς που τελείωσε πριν τον πρώτο έλεγχο.
+const STEAM_PRIVATE = 'Κλειστό προφίλ Steam: Ρυθμίσεις απορρήτου → «Λεπτομέρειες παιχνιδιών» → Δημόσιο';
+async function steamStats(env, H, handle) {
   const key = apiKey(env, 'CS2');
+  let sid = (String(handle).match(/(7656\d{13})/) || [])[1] || '';
+  if (!sid) {
+    const v = String(handle).replace(/\/+$/, '').split('/').pop().trim(), ck = 'steamid:' + lc(v);
+    sid = await cacheGet(env.DB, ck);
+    if (!sid) {
+      const res = await H.get('https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key=' + encodeURIComponent(key) + '&vanityurl=' + encodeURIComponent(v));
+      sid = res.code === 200 && res.body && res.body.response && res.body.response.success === 1 ? res.body.response.steamid : '';
+      if (sid) await cacheSet(env.DB, ck, sid);
+    }
+  }
+  if (!sid) return { err: 'Δεν βρέθηκε το Steam προφίλ (βάλε το link του προφίλ)' };
+  const res = await H.get('https://api.steampowered.com/ISteamUserStats/GetUserStatsForGame/v2/?appid=730&key=' + encodeURIComponent(key) + '&steamid=' + sid);
+  if (res.code === 403 || res.code === 400 || res.code === 500) return { err: STEAM_PRIVATE };
+  if (res.code !== 200) return { err: httpErr('CS2', res.code) };
+  const list = ((res.body || {}).playerstats || {}).stats || [];
+  if (!list.length) return { err: STEAM_PRIVATE };
+  const st = {}; for (const x of list) st[x.name] = Number(x.value) || 0;
+  return { cur: { m: st.total_matches_played || 0, w: st.total_matches_won || 0, k: st.total_kills || 0 } };
+}
+async function pollSteam(env, H, rows) {
   for (const r of rows) {
     if (H.left() < 2) return;
     r.touched = true;
-    let sid = (String(r.handle).match(/(7656\d{13})/) || [])[1] || '';
-    if (!sid) {
-      const v = String(r.handle).replace(/\/+$/, '').split('/').pop().trim(), ck = 'steamid:' + lc(v);
-      sid = await cacheGet(env.DB, ck);
-      if (!sid) {
-        const res = await H.get('https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key=' + encodeURIComponent(key) + '&vanityurl=' + encodeURIComponent(v));
-        sid = res.code === 200 && res.body && res.body.response && res.body.response.success === 1 ? res.body.response.steamid : '';
-        if (sid) await cacheSet(env.DB, ck, sid);
-      }
-    }
-    if (!sid) { r.err = 'Δεν βρέθηκε το Steam προφίλ (βάλε το link του προφίλ)'; continue; }
-    const res = await H.get('https://api.steampowered.com/ISteamUserStats/GetUserStatsForGame/v2/?appid=730&key=' + encodeURIComponent(key) + '&steamid=' + sid);
-    if (res.code !== 200) { r.err = res.code === 403 || res.code === 400 || res.code === 500 ? 'Κλειστό Steam προφίλ (Game details → Public)' : httpErr('CS2', res.code); continue; }
-    const st = {}; for (const x of ((res.body || {}).playerstats || {}).stats || []) st[x.name] = Number(x.value) || 0;
-    deltaUpdate(r, { m: st.total_matches_played || 0, w: st.total_matches_won || 0, k: st.total_kills || 0 });
+    const s = await steamStats(env, H, r.handle);
+    if (s.err) { r.err = s.err; continue; }
+    deltaUpdate(r, s.cur);
   }
+}
+// Στο πρώτο check-in της μέρας: σημείο εκκίνησης CS2 αμέσως (1-2 κλήσεις). Αν αποτύχει, το παίρνει ο έλεγχος των 15'.
+async function steamBaseline(env, nick, steam, c) {
+  if (!String(steam || '').trim() || !apiKey(env, 'CS2')) return;
+  const db = env.DB;
+  const old = await db.prepare("SELECT base FROM api_rows WHERE day = ? AND nick = ? AND g = 'CS2'").bind(c.day, nick).first();
+  if (old && JSON.parse(old.base || '{}').m !== undefined) return;
+  const s = await steamStats(env, makeHttp(), steam);
+  const base = s.cur ? { m: s.cur.m, w: s.cur.w, k: s.cur.k, cur: s.cur } : {};
+  await db.prepare("INSERT OR REPLACE INTO api_rows (day, nick, g, from_ts, matches, wins, kills, top4, base, seen, checked, err) VALUES (?,?,'CS2',?,0,0,0,0,?,'[]',?,?)")
+    .bind(c.day, nick, c.now - BEFORE_MS, JSON.stringify(base), c.now, s.err || '').run();
 }
 async function riotPuuid(env, H, r, g, hd) {
   const m = r.handle.match(/^(.+)#([^#]+)$/);
@@ -841,8 +865,10 @@ async function pollDota(env, H, rows) {
 }
 function deltaUpdate(r, cur) {
   r.err = '';
-  if (r.base.m === undefined) { r.base = { m: cur.m, w: cur.w, k: cur.k }; return; } // πρώτος έλεγχος = σημείο εκκίνησης
-  r.matches = Math.max(0, cur.m - r.base.m); r.wins = Math.max(0, cur.w - r.base.w); r.kills = Math.max(0, cur.k - r.base.k);
+  if (r.base.m === undefined) { r.base = { m: cur.m, w: cur.w, k: cur.k, cur }; return; } // πρώτος έλεγχος = σημείο εκκίνησης
+  r.base.cur = cur; // τα τωρινά σύνολα του Steam, για να φαίνεται στον πάγκο αν ενημερώθηκαν
+  r.wins = Math.max(0, cur.w - r.base.w); r.kills = Math.max(0, cur.k - r.base.k);
+  r.matches = Math.max(r.wins, cur.m - r.base.m); // ματς τουλάχιστον όσα οι νίκες
 }
 
 async function pollGames(env, c) {
@@ -1224,7 +1250,8 @@ async function hAdmin(env, b) {
     const inside = await insideList(db, c.now);
     if (role !== 'owner') return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, inside, gwins };
     const keys = {}; for (const g of GAMES) keys[g] = !!apiKey(env, g);
-    const apiRecent = (await db.prepare('SELECT day, nick, g, matches, wins, kills, top4, checked, err FROM api_rows ORDER BY checked DESC LIMIT 15').all()).results;
+    const apiRecent = (await db.prepare('SELECT day, nick, g, matches, wins, kills, top4, checked, err, base FROM api_rows ORDER BY checked DESC LIMIT 15').all()).results;
+    for (const r of apiRecent) { let b = {}; try { b = JSON.parse(r.base || '{}'); } catch (e) {} r.steam = r.g === 'CS2' && b.cur ? { w0: b.w, w: b.cur.w, m0: b.m, m: b.cur.m } : null; delete r.base; }
     return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, gwins, pcs: pcs.results, settings, hasStaff, inside, happy: happyNow(settings, c), games: { keys, recent: apiRecent } };
   }
   if (op === 'approve') {
