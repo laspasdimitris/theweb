@@ -103,6 +103,28 @@ function awardStmts(db, c, nick, kind, pts, o) {
   return st;
 }
 
+/* ---------------- Happy Hour ---------------- */
+// Ρύθμιση στο settings.happy (JSON): { on, days: [0-6, 0 = Κυριακή], from, to (ώρες Αθήνας), mult }
+// Πολλαπλασιάζει μόνο το XP της επίσκεψης (check-in), για να γεμίζουν τα PC τις νεκρές ώρες.
+function happyCfg(S) {
+  let h = {}; try { h = JSON.parse(S.happy || '{}') || {}; } catch (e) {}
+  const days = Array.isArray(h.days) ? h.days.map(Number).filter(d => d >= 0 && d <= 6) : [1, 2, 3, 4, 5];
+  const from = Math.min(23, Math.max(0, Math.round(Number(h.from == null ? 12 : h.from)))), to = Math.min(24, Math.max(0, Math.round(Number(h.to == null ? 16 : h.to))));
+  const mult = Math.min(5, Math.max(1, Number(h.mult) || 2));
+  return { on: !!h.on && mult > 1 && from !== to && days.length > 0, days, from, to, mult };
+}
+function happyNow(S, c) {
+  const h = happyCfg(S);
+  const out = { on: h.on, days: h.days, from: h.from, to: h.to, mult: h.mult, active: false, today: false, until: 0 };
+  if (!h.on) return out;
+  const wrap = h.from > h.to, js = (c.p.wd + 1) % 7, mid = localMidnight(c.p.y, c.p.m, c.p.d);
+  out.active = timeHit({ from: h.from, to: h.to, days: h.days }, c);
+  if (out.active) out.until = wrap && c.p.h >= h.from ? localMidnight(c.p.y, c.p.m, c.p.d + 1) + h.to * 36e5 : mid + h.to * 36e5;
+  // «σήμερα»: έχει happy hour σήμερα που δεν έχει τελειώσει ακόμα (για ανακοίνωση πριν ξεκινήσει)
+  out.today = out.active || (h.days.indexOf(js) >= 0 && c.p.h < h.from);
+  return out;
+}
+
 /* ---------------- δημόσια δεδομένα ---------------- */
 let PUB = { t: 0, d: null };
 const bust = () => { PUB = { t: 0, d: null }; };
@@ -173,6 +195,7 @@ async function buildPublic(env) {
     hof: hof.map(h => ({ season: h.season, p1: h.p1, x1: h.x1, p2: h.p2, x2: h.x2, p3: h.p3, x3: h.x3 })),
     crowns, crownsFrom: last && last.p1 ? M_ACC[+last.month.slice(5, 7) - 1] : '',
     discord: S.discord || '',
+    _happy: S.happy || '',
     badges,
     joined: joinR.results.map(r => r.nick) // τελευταίοι εγκεκριμένοι: η TV τους δείχνει με 0 XP όταν το leaderboard είναι άδειο/μικρό
   };
@@ -182,6 +205,13 @@ async function publicData(env) {
   const d = await buildPublic(env);
   PUB = { t: Date.now(), d };
   return d;
+}
+// Το happy υπολογίζεται σε κάθε κλήση, ώστε να ανάβει/σβήνει ακριβώς στην ώρα του
+async function publicOut(env) {
+  const d = await publicData(env);
+  const o = Object.assign({}, d, { happy: happyNow({ happy: d._happy }, clock(Date.now())) });
+  delete o._happy;
+  return o;
 }
 
 /* ---------------- κάρτα παίκτη ---------------- */
@@ -369,9 +399,10 @@ async function hCheckin(env, b) {
     return { ok: true, already: !extra.length, msg: extra.length ? extra.map(x => x.emoji + ' ' + x.title + ' +' + x.pts + '!').join(' ') : 'Έχεις ήδη κάνει check-in σήμερα. Καλό παιχνίδι!', xp: xm ? xm.xp : 0 };
   }
   const S = await settingsMap(db);
-  const vp = Number(S.visit_pts || 100), fp = Number(S.friend_pts || 0);
+  const hh = happyNow(S, c), base = Number(S.visit_pts || 100), fp = Number(S.friend_pts || 0);
+  const vp = hh.active ? Math.round(base * hh.mult) : base, hx = hh.active ? ' · Happy Hour x' + hh.mult : '';
   const streak = p.last_week === c.week ? p.streak : p.last_week === c.prevWeek ? p.streak + 1 : 1;
-  const st = awardStmts(db, c, p.nick, 'visit', vp, { em: '🎮', txt: 'έκανε check-in', ref_id: '' });
+  const st = awardStmts(db, c, p.nick, 'visit', vp, { em: hh.active ? '⚡' : '🎮', txt: 'έκανε check-in' + hx, ref_id: '' });
   st.push(db.prepare('UPDATE players SET last_day = ?, last_week = ?, streak = ?, streak_best = MAX(streak_best, ?) WHERE nick = ?').bind(c.day, c.week, streak, streak, p.nick));
   // A_FRIEND: ο φίλος που τον έφερε παίρνει πόντους στο πρώτο check-in (υπόθεση, βλ. ODIGOS.md)
   if (p.ref && !p.ref_paid && fp > 0) {
@@ -387,7 +418,7 @@ async function hCheckin(env, b) {
   const xm = await db.prepare('SELECT xp FROM xp_month WHERE nick = ? AND month = ?').bind(p.nick, c.month).first();
   // Επιτεύγματα: με το νέο streak_best (το p είναι από πριν το check-in)
   const ach = await checkAch(env, Object.assign({}, p, { streak_best: Math.max(p.streak_best || 0, streak) }), c).catch(e => { console.error(e); return { fresh: [] }; });
-  return { ok: true, msg: '+' + vp + ' XP για την επίσκεψη.' + extra.map(x => ' ' + x.emoji + ' ' + x.title + ' +' + x.pts + '!').join('') + ach.fresh.map(a => ' 🏅 Νέο επίτευγμα: ' + a.em + ' ' + a.name + '!').join('') + ' Καλό παιχνίδι!', xp: xm ? xm.xp : vp, newAch: ach.fresh };
+  return { ok: true, msg: '+' + vp + ' XP για την επίσκεψη' + (hh.active ? ' (⚡ Happy Hour x' + hh.mult + ')' : '') + '.' + extra.map(x => ' ' + x.emoji + ' ' + x.title + ' +' + x.pts + '!').join('') + ach.fresh.map(a => ' 🏅 Νέο επίτευγμα: ' + a.em + ' ' + a.name + '!').join('') + ' Καλό παιχνίδι!', xp: xm ? xm.xp : vp, newAch: ach.fresh };
 }
 
 /* ---------------- challenges: σειρά εβδομάδων, bounty, κανόνες (όπως στο Apps Script) ---------------- */
@@ -920,7 +951,7 @@ async function hAdmin(env, b) {
     if (role !== 'owner') return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results };
     const keys = {}; for (const g of GAMES) keys[g] = !!apiKey(env, g);
     const apiRecent = (await db.prepare('SELECT day, nick, g, matches, wins, kills, top4, checked, err FROM api_rows ORDER BY checked DESC LIMIT 15').all()).results;
-    return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, pcs: pcs.results, settings, hasStaff, games: { keys, recent: apiRecent } };
+    return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, pcs: pcs.results, settings, hasStaff, happy: happyNow(settings, c), games: { keys, recent: apiRecent } };
   }
   if (op === 'approve') { const p = await P(); await db.prepare("UPDATE players SET status = 'approved' WHERE nick = ?").bind(p.nick).run(); return done(); }
   if (op === 'ban') { const p = await P(); await db.batch([db.prepare("UPDATE players SET status = 'banned' WHERE nick = ?").bind(p.nick), db.prepare('DELETE FROM sessions WHERE nick = ?').bind(p.nick)]); return done(); }
@@ -996,7 +1027,7 @@ async function handle(req, env) {
   if (req.method === 'GET' && url.pathname.replace(/\/$/, '') === '/admin') return new Response(ADMIN_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
   if (req.method === 'GET') {
     const q = url.searchParams, a = String(q.get('api') || '').toLowerCase();
-    if (a === 'public') return json(await publicData(env));
+    if (a === 'public') return json(await publicOut(env));
     if (a === 'players') return json({ players: (await env.DB.prepare("SELECT nick FROM players WHERE status = 'approved' ORDER BY nick_lc").all()).results.map(r => r.nick) });
     if (a === 'tv') return json(await hTv(env, q.get('k')));
     if (a === 'checkin') return json({ ok: false, error: 'Το check-in γίνεται μόνο μέσα από το site με login (PIN).' });
