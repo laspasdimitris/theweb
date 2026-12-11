@@ -17,14 +17,14 @@
 - Όλα τα endpoints που καλεί το site: `public`, `players`, `player`, `tv` (GET) και `login`, `checkin`, `me`, `savegames`, `register`, `badge` (POST). Ίδιες απαντήσεις, άρα το `index.html` δουλεύει χωρίς αλλαγή.
 - Check-in μόνο με token από login (το GET check-in απορρίπτεται). Κωδικοί PC που αλλάζουν κάθε 3 λεπτά.
 - PIN αποθηκεύονται ως hash. 5 λάθος PIN = κλείδωμα 10 λεπτών.
-- XP, tiers, streak εβδομάδων, ▲▼ θέσης, player of the week, live feed, community goal, κορώνες, Hall of Fame (κλείνει μόνο του την 1η του μήνα).
+- XP, tiers, streak ημερών (συνεχόμενες μέρες), ▲▼ θέσης, player of the week, live feed, community goal, κορώνες, Hall of Fame (κλείνει μόνο του την 1η του μήνα).
 - Σήμα παίκτη: `POST {api:'badge'}`, `badge` σε κάθε γραμμή του `lb`, χάρτης `badges` στο public και `badge` στο `card`, όπως το περιγράφει το `backend/badge-backend.md` (το frontend είναι στο νήμα του leaderboard).
 - **Σελίδα πάγκου** στο `<URL του Worker>/admin`: εγκρίσεις εγγραφών, παράδοση δώρων (TIER), +XP / τουρνουά, νέο PIN, ξεκλείδωμα λογαριασμών παιχνιδιών, αποκλεισμός, PC links, ρυθμίσεις (tiers, challenges, goal), backup.
 
 ## Challenges από τα παιχνίδια (μεταφέρθηκαν από το Apps Script)
 
 - Όλη η λίστα challenges του Sheet (Εβδ. 1–5, πάντα, bounty pool) γράφεται μόνη της στη βάση στην πρώτη εκκίνηση. Αλλαγές: Πάγκος → Ρυθμίσεις → JSON.
-- Κανόνες στο πεδίο `rule`, ίδια σύνταξη με τη στήλη «API» του Sheet: `ANY WIN 3`, `PUBG KILL 5`, `CHECKIN FRI,SAT 18-05`, `STREAK 5`. Το `visits` = check-in Ν διαφορετικές μέρες την εβδομάδα.
+- Κανόνες στο πεδίο `rule`, ίδια σύνταξη με τη στήλη «API» του Sheet: `ANY WIN 3`, `PUBG KILL 5`, `CHECKIN FRI,SAT 18-05`, `STREAK 7` (7 μέρες σερί). Το `visits` = check-in Ν διαφορετικές μέρες την εβδομάδα.
 - Κάθε 15 λεπτά ο Worker ελέγχει LoL / TFT / PUBG / CS2 / Dota 2 για όσους έκαναν check-in τις τελευταίες 16 ώρες και δίνει μόνος του τα challenges.
 - Τα κλειδιά μπαίνουν στο Cloudflare: Workers → theweb-season → Settings → Variables and Secrets → Add → τύπος **Secret**, ονόματα `RIOT_KEY`, `STEAM_KEY`, `PUBG_KEY`. Όποιο λείπει, εκείνο το παιχνίδι δεν ελέγχεται. Το TFT χρησιμοποιεί το ίδιο `RIOT_KEY` με το LoL. Το Dota 2 (OpenDota) δεν θέλει κλειδί, αλλά ο παίκτης πρέπει να έχει ανοιχτό το «Expose Public Match Data» στο Dota 2.
 - Κανόνες για TFT/Dota στο JSON των challenges: `TFT TOP4 2` (θέσεις 1-4), `TFT WIN 1` (1η θέση), `DOTA WIN 1`, `DOTA KILL 15`.

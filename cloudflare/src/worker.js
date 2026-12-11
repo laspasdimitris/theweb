@@ -44,6 +44,7 @@ function clock(now) {
   return {
     now, p,
     day: p.y + '-' + pad(p.m) + '-' + pad(p.d),
+    prevDay: ymd(localMidnight(p.y, p.m, p.d - 1) + 12 * 36e5),
     month: p.y + '-' + pad(p.m),
     prevMonth,
     week: ymd(weekTs + 12 * 36e5),
@@ -67,7 +68,8 @@ async function pinHash(salt, pin) { return sha256(salt + ':' + pin); }
 function tierOf(tiers, xp) { let t = 0; for (const x of tiers) if (xp >= x.pts && x.n > t) t = x.n; return t; }
 function hashStr(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
 const clean = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
-function effStreak(p, c) { return p.last_week === c.week || p.last_week === c.prevWeek ? p.streak : 0; }
+// Streak = συνεχόμενες ΜΕΡΕΣ με check-in (από 11/12/2026, πριν ήταν εβδομάδες). Σβήνει αν χαθεί μία μέρα.
+function effStreak(p, c) { return p.last_day === c.day || p.last_day === c.prevDay ? p.streak : 0; }
 
 async function settingsMap(db) {
   const r = await db.prepare('SELECT key, value FROM settings').all();
@@ -150,7 +152,7 @@ async function buildPublic(env) {
   const start = Number(S.season_start || 0), pre = c.now < start;
   const [tiersR, monthR, weekR, powR, chR, goalR, feedR, hofR, avR, totR, joinR] = await db.batch([
     db.prepare('SELECT n, pts, emoji, reward FROM tiers ORDER BY n'),
-    db.prepare("SELECT x.nick, x.xp, x.completions, p.streak, p.last_week FROM xp_month x JOIN players p ON p.nick = x.nick WHERE x.month = ? AND x.xp > 0 AND p.status = 'approved' ORDER BY x.xp DESC, x.nick").bind(c.month),
+    db.prepare("SELECT x.nick, x.xp, x.completions, p.streak, p.last_day FROM xp_month x JOIN players p ON p.nick = x.nick WHERE x.month = ? AND x.xp > 0 AND p.status = 'approved' ORDER BY x.xp DESC, x.nick").bind(c.month),
     db.prepare('SELECT nick, xp FROM xp_week WHERE week = ?').bind(c.week),
     db.prepare("SELECT w.nick, w.xp FROM xp_week w JOIN players p ON p.nick = w.nick WHERE w.week = ? AND w.xp > 0 AND p.status = 'approved' ORDER BY w.xp DESC LIMIT 1").bind(c.prevWeek),
     db.prepare('SELECT * FROM challenges ORDER BY rowid'),
@@ -251,9 +253,9 @@ const ACH = [
   ['V10', '🪑', 'Θαμώνας', '10 επισκέψεις στο μαγαζί.', 'visits', 10, 1],
   ['V50', '🏠', 'Σαν στο σπίτι σου', '50 επισκέψεις στο μαγαζί.', 'visits', 50, 1],
   ['V100', '💯', 'Εκατοστάρης', '100 επισκέψεις στο μαγαζί.', 'visits', 100, 1],
-  ['S4', '🔥', 'Ένας μήνας σερί', 'Check-in 4 εβδομάδες στη σειρά.', 'streak', 4, 1],
-  ['S8', '☄️', 'Δύο μήνες σερί', 'Check-in 8 εβδομάδες στη σειρά.', 'streak', 8, 1],
-  ['S16', '🌋', 'Ασταμάτητος', 'Check-in 16 εβδομάδες στη σειρά.', 'streak', 16, 1],
+  ['S4', '🔥', 'Μία βδομάδα σερί', 'Check-in 7 μέρες στη σειρά.', 'streak', 7, 1],
+  ['S8', '☄️', 'Δύο βδομάδες σερί', 'Check-in 14 μέρες στη σειρά.', 'streak', 14, 1],
+  ['S16', '🌋', 'Ασταμάτητος', 'Check-in 30 μέρες στη σειρά.', 'streak', 30, 1],
   ['EARLY', '🌅', 'Πρωινός τύπος', '5 check-in πριν τις 12:00.', 'early', 5, 1],
   ['NIGHT', '🦉', 'Νυχτοπούλι', '5 check-in μετά τις 23:00.', 'night', 5, 1],
   ['C10', '🎯', 'Σε φόρμα', '10 challenges ολοκληρωμένα.', 'chall', 10, 1],
@@ -402,11 +404,11 @@ async function hCheckin(env, b) {
   const S = await settingsMap(db);
   const hh = happyNow(S, c), base = Number(S.visit_pts || 100), fp = Number(S.friend_pts || 0);
   const vp = hh.active ? Math.round(base * hh.mult) : base, hx = hh.active ? ' · Happy Hour x' + hh.mult : '';
-  const streak = p.last_week === c.week ? p.streak : p.last_week === c.prevWeek ? p.streak + 1 : 1;
+  const streak = p.last_day === c.prevDay ? p.streak + 1 : 1;
   const st = awardStmts(db, c, p.nick, 'visit', vp, { em: hh.active ? '⚡' : '🎮', txt: 'έκανε check-in' + hx, ref_id: '' });
   st.push(db.prepare('UPDATE players SET last_day = ?, last_week = ?, streak = ?, streak_best = MAX(streak_best, ?) WHERE nick = ?').bind(c.day, c.week, streak, streak, p.nick));
   // A_FRIEND: ο φίλος που τον έφερε παίρνει πόντους στο πρώτο check-in (υπόθεση, βλ. ODIGOS.md)
-  if (p.ref && !p.ref_paid && fp > 0) {
+  if (p.ref && !p.ref_paid) { // και με 0 πόντους γράφεται, για τα επιτεύγματα «Έφερε φίλο»
     const r = await playerByNick(db, p.ref);
     if (r && r.status === 'approved') {
       st.push(...awardStmts(db, c, r.nick, 'friend', fp, { em: '🤝', txt: 'έφερε τον ' + p.nick, ref_id: 'A_FRIEND' }));
@@ -429,7 +431,7 @@ async function hCheckin(env, b) {
 //   "TFT TOP4 2", "TFT WIN 1", "DOTA WIN 1"         → TFT: WIN = 1η θέση, TOP4 = θέσεις 1-4 · DOTA: WIN/KILL/MATCH
 //   Παιχνίδια: LOL, TFT, PUBG, CS2, DOTA, ANY (όλα· στο KILL χωρίς TFT, στο TOP4 μόνο TFT)
 //   "CHECKIN 6-15", "CHECKIN FRI,SAT 18-05"         → ώρα/μέρα check-in
-//   "STREAK 5"                                       → 5 συνεχόμενες εβδομάδες με check-in
+//   "STREAK 7"                                       → 7 συνεχόμενες μέρες με check-in
 // visits = N: check-in N διαφορετικές μέρες μέσα στην εβδομάδα. lim/per: όριο ανά ΗΜΕΡΑ/ΕΒΔΟΜΑΔΑ/ΣΕΖΟΝ (μήνας), 0 = χωρίς όριο.
 const GAMES = ['PUBG', 'LOL', 'CS2', 'TFT', 'DOTA'];
 const GAME_SHORT = { PUBG: 'PUBG', LOL: 'LoL', CS2: 'CS2', TFT: 'TFT', DOTA: 'Dota 2' };
@@ -499,7 +501,7 @@ async function checkinChallenges(env, c, p, streak, st, onlyTime) {
     db.prepare("SELECT ref_id, day, week, month FROM events WHERE nick = ? AND month = ? AND ref_id != ''").bind(p.nick, c.month),
     db.prepare("SELECT COUNT(DISTINCT day) AS n FROM events WHERE nick = ? AND week = ? AND kind = 'visit' AND day != ?").bind(p.nick, c.week, c.day)
   ]);
-  const days = dayR.results[0].n + 1, firstOfWeek = p.last_week !== c.week, out = [];
+  const days = dayR.results[0].n + 1, out = [];
   for (const x of activeList(activeSet(env, chR.results, c))) {
     const r = parseRule(x); if (!r) continue;
     if (onlyTime && r.type !== 'time') continue;
@@ -507,7 +509,7 @@ async function checkinChallenges(env, c, p, streak, st, onlyTime) {
     if (cap > 0 && usedIn(evR.results, x, c) >= cap) continue;
     const hit = r.type === 'time' ? timeHit(r, c)
       : r.type === 'visits' ? days >= r.n
-      : r.type === 'streak' ? firstOfWeek && streak === r.n
+      : r.type === 'streak' ? streak === r.n
       : r.type === 'checkin_before' ? c.p.h < r.hour
       : r.type === 'checkin_days' ? days >= r.n : false;
     if (!hit) continue;
@@ -789,10 +791,10 @@ const SEED_CH = [
   ['A_VISIT', 0, 'Πάντα', '🕹️', 'Επίσκεψη', 'Σκάναρε το QR στην οθόνη του PC σου. Μία φορά τη μέρα.', 100, 1, 'ΗΜΕΡΑ', 0, 0, ''],
   ['A_FRIEND', 0, 'Πάντα', '🤝', 'Έφερα φίλο', 'Ο φίλος σου γράφεται και σε διαλέγει στην εγγραφή. Μετράει αυτόματα.', 750, 3, 'ΕΒΔΟΜΑΔΑ', 1, 0, ''],
   ['A_GAMES', 0, 'Πάντα', '🎮', '5 ματς της εβδομάδας', '5 ματς στο μαγαζί μέσα στην εβδομάδα (LoL, TFT, PUBG, CS2, Dota 2). Μετράει μόνο του.', 200, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY MATCH 5'],
-  ['S_STR3', 0, 'Πάντα', '🔥', 'Streak 3 εβδομάδων', 'Κάνε check-in τουλάχιστον μία φορά την εβδομάδα, 3 εβδομάδες στη σειρά. Μετράει μόνο του.', 150, 0, 'ΣΕΖΟΝ', 0, 0, 'STREAK 3'],
-  ['S_STR5', 0, 'Πάντα', '🔥', 'Streak 5 εβδομάδων', '5 εβδομάδες στη σειρά με check-in. Μετράει μόνο του.', 250, 0, 'ΣΕΖΟΝ', 0, 0, 'STREAK 5'],
-  ['S_STR10', 0, 'Πάντα', '🔥', 'Streak 10 εβδομάδων', '10 εβδομάδες στη σειρά με check-in. Μετράει μόνο του.', 500, 0, 'ΣΕΖΟΝ', 0, 0, 'STREAK 10'],
-  ['S_STR20', 0, 'Πάντα', '🔥', 'Streak 20 εβδομάδων', '20 εβδομάδες στη σειρά με check-in. Μετράει μόνο του.', 1000, 0, 'ΣΕΖΟΝ', 0, 0, 'STREAK 20'],
+  ['S_STR3', 0, 'Πάντα', '🔥', '3 μέρες σερί', 'Κάνε check-in 3 μέρες στη σειρά. Μετράει μόνο του.', 150, 1, 'ΣΕΖΟΝ', 0, 0, 'STREAK 3'],
+  ['S_STR5', 0, 'Πάντα', '🔥', '7 μέρες σερί', 'Κάνε check-in 7 μέρες στη σειρά. Μετράει μόνο του.', 300, 1, 'ΣΕΖΟΝ', 0, 0, 'STREAK 7'],
+  ['S_STR10', 0, 'Πάντα', '🔥', '14 μέρες σερί', 'Κάνε check-in 14 μέρες στη σειρά. Μετράει μόνο του.', 600, 1, 'ΣΕΖΟΝ', 0, 0, 'STREAK 14'],
+  ['S_STR20', 0, 'Πάντα', '🔥', '30 μέρες σερί', 'Κάνε check-in 30 μέρες στη σειρά. Μετράει μόνο του.', 1000, 1, 'ΣΕΖΟΝ', 0, 0, 'STREAK 30'],
   ['A_TJOIN', 0, 'Τουρνουά', '🎯', 'Συμμετοχή σε τουρνουά', 'Πήρες μέρος σε τουρνουά του μαγαζιού.', 500, 1, 'ΗΜΕΡΑ', 1, 0, ''],
   ['A_T1', 0, 'Τουρνουά', '🥇', '1η θέση τουρνουά', 'Νικητής τουρνουά.', 1500, 1, 'ΗΜΕΡΑ', 0, 0, ''],
   ['A_T2', 0, 'Τουρνουά', '🥈', '2η θέση τουρνουά', 'Δεύτερη θέση σε τουρνουά.', 1000, 1, 'ΗΜΕΡΑ', 0, 0, ''],
@@ -841,10 +843,11 @@ async function migrate(db) {
   if (MIGRATED) return;
   const v = await db.prepare("SELECT value FROM settings WHERE key = 'schema_v'").first().catch(() => null);
   const ver = v ? Number(v.value) : 0;
-  if (ver >= 4) { MIGRATED = true; return; }
+  if (ver >= 5) { MIGRATED = true; return; }
   if (ver < 2) await migrateV2(db);
   if (ver < 3) await migrateV3(db);
-  await migrateV4(db);
+  if (ver < 4) await migrateV4(db);
+  await migrateV5(db);
   MIGRATED = true;
 }
 async function migrateV2(db) {
@@ -900,6 +903,18 @@ async function migrateV4(db) {
     db.prepare('DELETE FROM tiers'),
     ...V4_TIERS.map(t => db.prepare('INSERT INTO tiers (n, pts, emoji, reward) VALUES (?,?,?,?)').bind(...t)),
     db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_v', '4')")
+  ]);
+}
+
+// v5 (11/12): streak σε ΜΕΡΕΣ αντί για εβδομάδες. Τα streak challenges ενημερώνονται (μία φορά τον μήνα το καθένα)
+// και τα παλιά streak (σε εβδομάδες, μόνο δοκιμαστικά πριν την έναρξη) μηδενίζουν. XP και παίκτες δεν αλλάζουν.
+const V5_CH = ['S_STR3', 'S_STR5', 'S_STR10', 'S_STR20'];
+async function migrateV5(db) {
+  await db.batch([
+    ...SEED_CH.filter(x => V5_CH.indexOf(x[0]) >= 0).map(x => { const r = seedRow(x); return db.prepare('UPDATE challenges SET title = ?, descr = ?, pts = ?, rule = ?, lim = ?, per = ? WHERE id = ?').bind(r.title, r.desc, r.pts, r.rule, r.lim, r.per, r.id); }),
+    db.prepare('UPDATE players SET streak = 0, streak_best = 0'),
+    db.prepare("DELETE FROM achievements WHERE id IN ('S4', 'S8', 'S16')"),
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_v', '5')")
   ]);
 }
 
