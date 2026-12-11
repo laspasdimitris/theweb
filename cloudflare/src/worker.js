@@ -693,6 +693,8 @@ async function pollPubg(env, H, rows) {
       r.err = '';
       r.touched = true;
       const ids = (((d.relationships || {}).matches || {}).data || []).map(m => m.id); // τα νεότερα πρώτα
+      r.base = Object.assign({}, r.base, { n: ids.length }); // για τον πάγκο: πόσα ματς δίνει το PUBG και πότε το τελευταίο
+      if (!ids.length) r.base.last = 0;
       let older = false, stopped = false;
       for (const id of ids) {
         if (r.seen.indexOf(id) >= 0) continue;
@@ -701,6 +703,7 @@ async function pollPubg(env, H, rows) {
         if (m.code !== 200) continue;
         r.seen.push(id);
         const mt = new Date(m.body.data.attributes.createdAt).getTime();
+        if (id === ids[0]) r.base.last = mt, r.base.mode = String(m.body.data.attributes.gameMode || '');
         if (mt < r.from_ts) { older = true; break; }
         if (!inWindow(r, mt)) continue; // μετά τις 10 ώρες
         const part = (m.body.included || []).find(x => x.type === 'participant' && x.attributes.stats.playerId === d.id);
@@ -1255,8 +1258,8 @@ async function hAdmin(env, b) {
     const inside = await insideList(db, c.now);
     if (role !== 'owner') return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, inside, gwins };
     const keys = {}; for (const g of GAMES) keys[g] = !!apiKey(env, g);
-    const apiRecent = (await db.prepare('SELECT day, nick, g, matches, wins, kills, top4, checked, err, base FROM api_rows ORDER BY checked DESC LIMIT 15').all()).results;
-    for (const r of apiRecent) { let b = {}; try { b = JSON.parse(r.base || '{}'); } catch (e) {} r.steam = r.g === 'CS2' && b.cur ? { w0: b.w, w: b.cur.w, m0: b.m, m: b.cur.m } : null; delete r.base; }
+    const apiRecent = (await db.prepare('SELECT day, nick, g, from_ts, matches, wins, kills, top4, checked, err, base FROM api_rows ORDER BY checked DESC LIMIT 15').all()).results;
+    for (const r of apiRecent) { let b = {}; try { b = JSON.parse(r.base || '{}'); } catch (e) {} r.steam = r.g === 'CS2' && b.cur ? { w0: b.w, w: b.cur.w, m0: b.m, m: b.cur.m } : null; r.pubg = r.g === 'PUBG' && b.n !== undefined ? { n: b.n, last: b.last || 0, mode: b.mode || '' } : null; delete r.base; }
     return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, gwins, pcs: pcs.results, settings, hasStaff, inside, happy: happyNow(settings, c), games: { keys, recent: apiRecent } };
   }
   if (op === 'approve') {
