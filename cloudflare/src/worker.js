@@ -696,11 +696,12 @@ async function pollPubg(env, H, rows) {
       r.base = Object.assign({}, r.base, { n: ids.length }); // για τον πάγκο: πόσα ματς δίνει το PUBG και πότε το τελευταίο
       if (!ids.length) r.base.last = 0;
       let older = false, stopped = false;
+      const failed = [];
       for (const id of ids) {
         if (r.seen.indexOf(id) >= 0) continue;
         if (H.left() < 1) { stopped = true; break; }
         const m = await H.get('https://api.pubg.com/shards/steam/matches/' + id, { Accept: 'application/vnd.api+json' });
-        if (m.code !== 200) continue;
+        if (m.code !== 200 || !m.body || !m.body.data) { failed.push(id); continue; } // ξαναδοκιμάζει στον επόμενο έλεγχο
         r.seen.push(id);
         const mt = new Date(m.body.data.attributes.createdAt).getTime();
         if (id === ids[0]) r.base.last = mt, r.base.mode = String(m.body.data.attributes.gameMode || '');
@@ -712,7 +713,8 @@ async function pollPubg(env, H, rows) {
         if (Number(part.attributes.stats.winPlace) === 1) r.wins++;
       }
       // όσα είναι πριν το check-in δεν ξαναζητιούνται
-      if (older || !stopped) for (const id of ids) if (r.seen.indexOf(id) < 0) r.seen.push(id);
+      // (όχι όσα απέτυχαν: ένα φρέσκο ματς μπορεί να μην είναι ακόμα έτοιμο και πρέπει να ξαναζητηθεί)
+      if (older || !stopped) for (const id of ids) if (r.seen.indexOf(id) < 0 && failed.indexOf(id) < 0) r.seen.push(id);
     }
   }
 }
