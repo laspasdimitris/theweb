@@ -190,7 +190,8 @@ async function buildPublic(env) {
     goal, pow: pw ? { nick: pw.nick, xp: pw.xp } : null,
     bounty: pre || !A.bounty ? null : chOut(A.bounty),
     weekly: A.weekly.map(chOut),
-    always: A.always.map(chOut),
+    // Επίσκεψη / Έφερα φίλο: οι πόντοι που δίνονται στην πράξη είναι στις ρυθμίσεις (visit_pts, friend_pts)
+    always: A.always.slice().sort((a, b) => (a.cat === 'Τουρνουά') - (b.cat === 'Τουρνουά')).map(x => Object.assign(chOut(x), x.id === 'A_VISIT' ? { pts: Number(S.visit_pts || 100) } : x.id === 'A_FRIEND' ? { pts: Number(S.friend_pts || 0) } : {})),
     feed: feedR.results.map(e => ({ nick: e.nick, em: e.em || '🎮', txt: e.txt, pts: e.pts, t: e.ts })),
     hof: hof.map(h => ({ season: h.season, p1: h.p1, x1: h.x1, p2: h.p2, x2: h.x2, p3: h.p3, x3: h.x3 })),
     crowns, crownsFrom: last && last.p1 ? M_ACC[+last.month.slice(5, 7) - 1] : '',
@@ -787,10 +788,11 @@ async function awardApi(env, c, nicks) {
 const SEED_CH = [
   ['A_VISIT', 0, 'Πάντα', '🕹️', 'Επίσκεψη', 'Σκάναρε το QR στην οθόνη του PC σου. Μία φορά τη μέρα.', 100, 1, 'ΗΜΕΡΑ', 0, 0, ''],
   ['A_FRIEND', 0, 'Πάντα', '🤝', 'Έφερα φίλο', 'Ο φίλος σου γράφεται και σε διαλέγει στην εγγραφή. Μετράει αυτόματα.', 750, 3, 'ΕΒΔΟΜΑΔΑ', 1, 0, ''],
-  ['A_GAMES', 0, 'Πάντα', '🎮', 'Grinder', '5 ματς στο μαγαζί μέσα στην εβδομάδα (LoL, TFT, PUBG, CS2, Dota 2). Μετράει μόνο του.', 200, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY MATCH 5'],
+  ['A_GAMES', 0, 'Πάντα', '🎮', '5 ματς της εβδομάδας', '5 ματς στο μαγαζί μέσα στην εβδομάδα (LoL, TFT, PUBG, CS2, Dota 2). Μετράει μόνο του.', 200, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY MATCH 5'],
   ['S_STR3', 0, 'Πάντα', '🔥', 'Streak 3 εβδομάδων', 'Κάνε check-in τουλάχιστον μία φορά την εβδομάδα, 3 εβδομάδες στη σειρά. Μετράει μόνο του.', 150, 0, 'ΣΕΖΟΝ', 0, 0, 'STREAK 3'],
   ['S_STR5', 0, 'Πάντα', '🔥', 'Streak 5 εβδομάδων', '5 εβδομάδες στη σειρά με check-in. Μετράει μόνο του.', 250, 0, 'ΣΕΖΟΝ', 0, 0, 'STREAK 5'],
   ['S_STR10', 0, 'Πάντα', '🔥', 'Streak 10 εβδομάδων', '10 εβδομάδες στη σειρά με check-in. Μετράει μόνο του.', 500, 0, 'ΣΕΖΟΝ', 0, 0, 'STREAK 10'],
+  ['S_STR20', 0, 'Πάντα', '🔥', 'Streak 20 εβδομάδων', '20 εβδομάδες στη σειρά με check-in. Μετράει μόνο του.', 1000, 0, 'ΣΕΖΟΝ', 0, 0, 'STREAK 20'],
   ['A_TJOIN', 0, 'Τουρνουά', '🎯', 'Συμμετοχή σε τουρνουά', 'Πήρες μέρος σε τουρνουά του μαγαζιού.', 500, 1, 'ΗΜΕΡΑ', 1, 0, ''],
   ['A_T1', 0, 'Τουρνουά', '🥇', '1η θέση τουρνουά', 'Νικητής τουρνουά.', 1500, 1, 'ΗΜΕΡΑ', 0, 0, ''],
   ['A_T2', 0, 'Τουρνουά', '🥈', '2η θέση τουρνουά', 'Δεύτερη θέση σε τουρνουά.', 1000, 1, 'ΗΜΕΡΑ', 0, 0, ''],
@@ -806,11 +808,14 @@ const SEED_CH = [
   ['B_TFT4', -1, 'Bounty', '♟️', 'Top 4', 'Τερμάτισε στο Top 4 σε ένα ματς TFT σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'TFT TOP4 1'],
   ['B_TFT1', -1, 'Bounty', '👑', 'TFT νίκη', 'Βγες 1ος σε ματς TFT σήμερα στο μαγαζί.', 200, 1, 'ΗΜΕΡΑ', 1, 0, 'TFT WIN 1'],
   ['B_DOTA', -1, 'Bounty', '🛡️', 'Dota νίκη', 'Κέρδισε 1 ματς Dota 2 σήμερα στο μαγαζί.', 150, 1, 'ΗΜΕΡΑ', 1, 0, 'DOTA WIN 1'],
+  ['B_NOON', -1, 'Bounty', '☀️', 'Μεσημεριανό', 'Κάνε check-in από τις 12:00 έως τις 18:00.', 150, 1, 'ΗΜΕΡΑ', 0, 0, 'CHECKIN 12-18'],
+  ['B_EVE', -1, 'Bounty', '🌆', 'Απογευματινό', 'Κάνε check-in από τις 16:00 έως τις 21:00.', 150, 1, 'ΗΜΕΡΑ', 0, 0, 'CHECKIN 16-21'],
+  ['B_WKND', -1, 'Bounty', '🎉', 'Σαββατοκύριακο', 'Κάνε check-in Σάββατο ή Κυριακή.', 150, 1, 'ΗΜΕΡΑ', 0, 0, 'CHECKIN SAT,SUN 6-05'],
   ['W1_A', 1, 'Skill', '🏆', 'Πρώτες νίκες', '2 νίκες στο μαγαζί σε LoL, TFT (1η θέση), PUBG, CS2 ή Dota 2. Μετράει μόνο του.', 400, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY WIN 2'],
   ['W1_B', 1, 'Μαγαζί', '📅', '3 μέρες παιχνιδιού', 'Κάνε check-in 3 διαφορετικές μέρες. Μετράει μόνο του.', 500, 1, 'ΕΒΔΟΜΑΔΑ', 0, 3, ''],
-  ['W1_C', 1, 'Μαγαζί', '🌅', 'Πρωινός παίκτης', 'Κάνε check-in πριν τις 15:00. Μετράει μόνο του.', 250, 1, 'ΕΒΔΟΜΑΔΑ', 0, 0, 'CHECKIN 6-15'],
+  ['W1_C', 1, 'Μαγαζί', '🌅', 'Πρωινός παίκτης', 'Κάνε check-in πριν τις 14:00. Μετράει μόνο του.', 250, 1, 'ΕΒΔΟΜΑΔΑ', 0, 0, 'CHECKIN 6-14'],
   ['W1_D', 1, 'Skill', '♟️', 'Top 4 x3', '3 φορές Top 4 σε TFT στο μαγαζί. Μετράει μόνο του.', 400, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'TFT TOP4 3'],
-  ['W2_A', 2, 'Skill', '🍗', 'Chicken dinner', 'Νίκη σε PUBG στο μαγαζί. Μετράει μόνο του.', 600, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'PUBG WIN 1'],
+  ['W2_A', 2, 'Skill', '🍗', 'Winner winner', 'Νίκη σε PUBG στο μαγαζί. Μετράει μόνο του.', 600, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'PUBG WIN 1'],
   ['W2_B', 2, 'Μαγαζί', '🌙', 'Weekend warrior', 'Κάνε check-in Παρασκευή ή Σάββατο μετά τις 18:00. Μετράει μόνο του.', 300, 1, 'ΕΒΔΟΜΑΔΑ', 0, 0, 'CHECKIN FRI,SAT 18-05'],
   ['W2_C', 2, 'Skill', '💣', 'Bomb squad', '2 νίκες σε CS2 στο μαγαζί. Μετράει μόνο του.', 500, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'CS2 WIN 2'],
   ['W3_A', 3, 'Skill', '🔥', 'Hat-trick', '3 νίκες στο μαγαζί σε LoL, TFT (1η θέση), PUBG, CS2 ή Dota 2. Μετράει μόνο του.', 600, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY WIN 3'],
@@ -818,8 +823,8 @@ const SEED_CH = [
   ['W3_C', 3, 'Skill', '⚔️', 'Rift week', '2 νίκες σε LoL στο μαγαζί. Μετράει μόνο του.', 400, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'LOL WIN 2'],
   ['W4_A', 4, 'Skill', '💀', 'Kill spree', '30 kills στο μαγαζί σε LoL, PUBG, CS2 ή Dota 2. Μετράει μόνο του.', 600, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY KILL 30'],
   ['W4_B', 4, 'Μαγαζί', '🏃', 'Marathon', '8 ματς στο μαγαζί μέσα στην εβδομάδα. Μετράει μόνο του.', 400, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY MATCH 8'],
-  ['W4_C', 4, 'Τουρνουά', '🏁', 'Τουρνουά μήνα', 'Παίξε στο μηνιαίο τουρνουά του μαγαζιού.', 500, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, ''],
-  ['W4_D', 4, 'Skill', '🛡️', 'Ancient breaker', '2 νίκες σε Dota 2 στο μαγαζί. Μετράει μόνο του.', 500, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'DOTA WIN 2'],
+  ['W4_C', 4, 'Μαγαζί', '📅', '4 μέρες παιχνιδιού', 'Κάνε check-in 4 διαφορετικές μέρες. Μετράει μόνο του.', 600, 1, 'ΕΒΔΟΜΑΔΑ', 0, 4, ''],
+  ['W4_D', 4, 'Skill', '🛡️', 'Dota διπλή νίκη', '2 νίκες σε Dota 2 στο μαγαζί. Μετράει μόνο του.', 500, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'DOTA WIN 2'],
   ['W5_A', 5, 'Skill', '🌟', 'Grand finale', '5 νίκες στο μαγαζί σε LoL, TFT (1η θέση), PUBG, CS2 ή Dota 2. Μετράει μόνο του.', 750, 1, 'ΕΒΔΟΜΑΔΑ', 1, 0, 'ANY WIN 5'],
   ['W5_B', 5, 'Μαγαζί', '📅', '3 μέρες παιχνιδιού', 'Κάνε check-in 3 διαφορετικές μέρες. Μετράει μόνο του.', 500, 1, 'ΕΒΔΟΜΑΔΑ', 0, 3, ''],
   ['W5_C', 5, 'Μαγαζί', '💼', 'Weekday hero', 'Κάνε check-in Δευτέρα έως Πέμπτη. Μετράει μόνο του.', 250, 1, 'ΕΒΔΟΜΑΔΑ', 0, 0, 'CHECKIN MON,TUE,WED,THU 6-05']
@@ -836,9 +841,10 @@ async function migrate(db) {
   if (MIGRATED) return;
   const v = await db.prepare("SELECT value FROM settings WHERE key = 'schema_v'").first().catch(() => null);
   const ver = v ? Number(v.value) : 0;
-  if (ver >= 3) { MIGRATED = true; return; }
+  if (ver >= 4) { MIGRATED = true; return; }
   if (ver < 2) await migrateV2(db);
-  await migrateV3(db);
+  if (ver < 3) await migrateV3(db);
+  await migrateV4(db);
   MIGRATED = true;
 }
 async function migrateV2(db) {
@@ -870,6 +876,30 @@ async function migrateV3(db) {
     rep('ματς σε LoL, PUBG ή CS2', 'ματς σε LoL, TFT, PUBG, CS2 ή Dota 2'),
     ...SEED_CH.filter(x => V3_NEW.indexOf(x[0]) >= 0).map(x => chInsert(db, seedRow(x), 'INSERT OR IGNORE')),
     db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_v', '3')")
+  ]);
+}
+
+// v4 (έλεγχος 11/12): νέα δώρα tiers, μετονομασίες ώστε να μη μοιάζουν με επιτεύγματα, 3 bounty με check-in,
+// «4 μέρες παιχνιδιού» αντί για «Τουρνουά μήνα», πρωινό ως τις 14:00, Streak 20. Δεν αγγίζει XP/παίκτες.
+const V4_CH = ['A_GAMES', 'W2_A', 'W4_D', 'W4_C', 'W1_C', 'S_STR20', 'B_NOON', 'B_EVE', 'B_WKND'];
+const V4_TIERS = [
+  [1, 500, '✨', 'Χρυσό όνομα στο leaderboard (αυτόματο)'],
+  [2, 1200, '🏅', 'Season σήμα δίπλα στο όνομα (αυτόματο)'],
+  [3, 2000, '🥤', 'Αναψυκτικό κερασμένο'],
+  [4, 3000, '⏱️', 'Booster 1 ώρας'],
+  [5, 4500, '⚡', 'Monster'],
+  [6, 6000, '⏱️', 'Booster 1 ώρας'],
+  [7, 8000, '⏳', 'Booster 2 ωρών'],
+  [8, 10000, '👑', '3 ώρες LAN']
+];
+async function migrateV4(db) {
+  await db.batch([
+    // UPDATE για όσα υπάρχουν (κρατούν τη σειρά τους), INSERT OR IGNORE για τα νέα
+    ...SEED_CH.filter(x => V4_CH.indexOf(x[0]) >= 0).map(x => { const r = seedRow(x); return db.prepare('UPDATE challenges SET title = ?, descr = ?, emoji = ?, cat = ?, pts = ?, goal = ?, rule = ?, lim = ?, per = ?, visits = ?, auto = ? WHERE id = ?').bind(r.title, r.desc, r.emoji, r.cat, r.pts, r.goal, r.rule, r.lim, r.per, r.visits, r.auto ? 1 : 0, r.id); }),
+    ...SEED_CH.filter(x => V4_CH.indexOf(x[0]) >= 0).map(x => chInsert(db, seedRow(x), 'INSERT OR IGNORE')),
+    db.prepare('DELETE FROM tiers'),
+    ...V4_TIERS.map(t => db.prepare('INSERT INTO tiers (n, pts, emoji, reward) VALUES (?,?,?,?)').bind(...t)),
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_v', '4')")
   ]);
 }
 
