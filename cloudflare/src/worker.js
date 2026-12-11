@@ -387,13 +387,14 @@ async function hCheckin(env, b) {
   if (!env.CODE_SECRET) return { ok: false, msg: 'Λείπει το CODE_SECRET στον server.' };
   const code = String(b.code || '').trim().toUpperCase();
   const win = Math.floor(Date.now() / CODE_WINDOW);
-  const pcs = (await db.prepare('SELECT k FROM pcs').all()).results;
+  const pcs = (await db.prepare('SELECT k, name FROM pcs').all()).results;
   let pc = null;
   for (const x of pcs) {
     if (code === await pcCode(env.CODE_SECRET, x.k, win) || code === await pcCode(env.CODE_SECRET, x.k, win - 1)) { pc = x; break; }
   }
   if (!pc) return { ok: false, msg: 'Ο κωδικός έληξε ή είναι λάθος. Σκάναρε ξανά το QR στο PC.' };
   const c = clock(Date.now());
+  await notePresence(db, p.nick, c.now, pc);
   if (p.last_day === c.day) {
     // Ξανασκανάρισμα: μόνο τα challenges ώρας (π.χ. Night owl για όποιον είναι μέσα από νωρίς)
     const st = [], extra = await checkinChallenges(env, c, p, p.streak, st, true);
@@ -972,9 +973,78 @@ async function hTv(env, k) {
   return { code: await pcCode(env.CODE_SECRET, pc.k, win), next: (win + 1) * CODE_WINDOW };
 }
 
+/* ---------------- ποιος είναι μέσα (presence) ---------------- */
+// Δεν υπάρχει check-out: κρατάμε το τελευταίο σκανάρισμα κάθε παίκτη (ώρα + PC). «Μέσα» = σκανάρισε τις τελευταίες
+// INSIDE_H ώρες. Ξανασκανάρισμα ανανεώνει την ώρα. Πίνακας presence, φτιάχνεται μόνος του (κλειδί pres_v, όχι schema_v).
+const INSIDE_H = 4, RECENT_H = 14;
+let PRES_READY = false;
+async function ensurePresence(db) {
+  if (PRES_READY) return;
+  const v = await db.prepare("SELECT value FROM settings WHERE key = 'pres_v'").first().catch(() => null);
+  if (!v || Number(v.value) < 1) {
+    await db.batch([
+      db.prepare('CREATE TABLE IF NOT EXISTS presence (nick TEXT PRIMARY KEY, first_ts INTEGER NOT NULL, ts INTEGER NOT NULL, pc TEXT DEFAULT \'\')'),
+      db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('pres_v', '1')")
+    ]);
+  }
+  PRES_READY = true;
+}
+async function notePresence(db, nick, now, pc) {
+  await ensurePresence(db);
+  const name = (pc && (pc.name || pc.k)) || '';
+  // first_ts = ώρα που μπήκε (μένει ίδια όσο ξανασκανάρει μέσα στο παράθυρο), ts = τελευταίο σκανάρισμα
+  await db.prepare('INSERT INTO presence (nick, first_ts, ts, pc) VALUES (?,?,?,?) ON CONFLICT(nick) DO UPDATE SET first_ts = CASE WHEN presence.ts < ? THEN excluded.first_ts ELSE presence.first_ts END, ts = excluded.ts, pc = excluded.pc')
+    .bind(nick, now, now, name, now - INSIDE_H * 36e5).run();
+}
+async function insideList(db, now) {
+  await ensurePresence(db);
+  const rows = (await db.prepare('SELECT r.nick, r.first_ts, r.ts, r.pc, p.badge FROM presence r LEFT JOIN players p ON p.nick = r.nick WHERE r.ts >= ? ORDER BY r.ts DESC').bind(now - RECENT_H * 36e5).all()).results;
+  return { hours: INSIDE_H, now, list: rows.map(r => Object.assign(r, { inside: r.ts >= now - INSIDE_H * 36e5 })) };
+}
+
+/* ---------------- στατιστικά (μόνο υπεύθυνος) ---------------- */
+async function stats(db, c) {
+  const DAYS = 14, since30 = c.now - 30 * 864e5, since14 = localMidnight(c.p.y, c.p.m, c.p.d - (DAYS - 1));
+  const lmStart = localMidnight(c.p.y, c.p.m - 1, 1);
+  const [vis, cntM, cntPM, cntAll, pl, act, chs, tops, cl, tiers, hh, topV, newM, wk] = await db.batch([
+    db.prepare("SELECT nick, ts, day FROM events WHERE kind = 'visit' AND ts >= ?").bind(Math.min(since30, since14)),
+    db.prepare("SELECT COUNT(*) n FROM events WHERE kind = 'visit' AND month = ?").bind(c.month),
+    db.prepare("SELECT COUNT(*) n FROM events WHERE kind = 'visit' AND month = ? AND ts < ?").bind(c.prevMonth, lmStart + (c.now - c.monthStart)),
+    db.prepare("SELECT COUNT(*) n FROM events WHERE kind = 'visit'"),
+    db.prepare("SELECT status, COUNT(*) n FROM players GROUP BY status"),
+    db.prepare("SELECT COUNT(DISTINCT nick) n, COUNT(*) v FROM events WHERE kind = 'visit' AND month = ?").bind(c.month),
+    db.prepare("SELECT kind, COUNT(*) n FROM events WHERE month = ? AND kind IN ('challenge','bounty','tournament','friend') GROUP BY kind").bind(c.month),
+    db.prepare("SELECT e.ref_id, MAX(COALESCE(ch.emoji, e.em)) em, MAX(e.txt) txt, MAX(ch.title) title, COUNT(*) n FROM events e LEFT JOIN challenges ch ON ch.id = e.ref_id WHERE e.month = ? AND e.kind IN ('challenge','bounty') GROUP BY e.ref_id ORDER BY n DESC LIMIT 5").bind(c.month),
+    db.prepare("SELECT code, COUNT(*) n FROM claims WHERE month = ? GROUP BY code").bind(c.month),
+    db.prepare('SELECT n, emoji, reward FROM tiers ORDER BY n'),
+    db.prepare("SELECT COUNT(*) n FROM events WHERE kind = 'visit' AND month = ? AND em = '⚡'").bind(c.month),
+    db.prepare("SELECT nick, COUNT(*) n FROM events WHERE kind = 'visit' AND month = ? GROUP BY nick ORDER BY n DESC, nick LIMIT 5").bind(c.month),
+    db.prepare("SELECT COUNT(*) n FROM players WHERE created_at >= ?").bind(c.monthStart),
+    db.prepare("SELECT COUNT(*) n FROM events WHERE kind = 'visit' AND week = ?").bind(c.week)
+  ]);
+  const V = vis.results, days = [], byDay = {};
+  for (const v of V) byDay[v.day] = (byDay[v.day] || 0) + 1;
+  for (let i = DAYS - 1; i >= 0; i--) { const t = localMidnight(c.p.y, c.p.m, c.p.d - i) + 12 * 36e5, d = ymd(t), q = parts(t); days.push({ day: d, wd: q.wd, n: byDay[d] || 0 }); }
+  const hours = new Array(24).fill(0), wdays = new Array(7).fill(0);
+  for (const v of V) if (v.ts >= since30) { const q = parts(v.ts); hours[q.h]++; wdays[q.wd]++; }
+  const st = {}; for (const r of pl.results) st[r.status] = r.n;
+  const kinds = {}; for (const r of chs.results) kinds[r.kind] = r.n;
+  const T = {}; for (const t of tiers.results) T['TIER_' + t.n] = t;
+  const claims = cl.results.map(r => Object.assign({ n: r.n, code: r.code }, T[r.code] ? { tier: T[r.code].n, emoji: T[r.code].emoji, reward: T[r.code].reward } : {})).sort((a, b) => (a.tier || 0) - (b.tier || 0));
+  return {
+    month: monthName(c.month), prevMonth: monthName(c.prevMonth),
+    today: byDay[c.day] || 0, week: wk.results[0].n, monthVisits: cntM.results[0].n, prevMonthSoFar: cntPM.results[0].n, allVisits: cntAll.results[0].n,
+    players: { approved: st.approved || 0, pending: st.pending || 0, banned: st.banned || 0, newMonth: newM.results[0].n, activeMonth: act.results[0].n },
+    days, hours, wdays,
+    done: { challenge: kinds.challenge || 0, bounty: kinds.bounty || 0, tournament: kinds.tournament || 0, friend: kinds.friend || 0 },
+    topChallenges: tops.results.map(r => ({ title: r.title || r.txt || r.ref_id, em: r.em, n: r.n })),
+    claims, happyVisits: hh.results[0].n, topVisitors: topV.results
+  };
+}
+
 /* ---------------- admin (πάγκος) ---------------- */
 // Δύο επίπεδα: ιδιοκτήτης (ADMIN_KEY, όλα) και προσωπικό (κωδικός από τις Ρυθμίσεις: μόνο εγκρίσεις και δώρα)
-const STAFF_OPS = ['list', 'approve', 'reject', 'claim', 'unclaim'];
+const STAFF_OPS = ['list', 'approve', 'reject', 'claim', 'unclaim']; // το «ποιος είναι μέσα» έρχεται μέσα στο list (και για το προσωπικό)
 async function adminRole(env, key) {
   if (!key || typeof key !== 'string') return null;
   if (env.ADMIN_KEY && key === env.ADMIN_KEY) return 'owner';
@@ -1013,10 +1083,11 @@ async function hAdmin(env, b) {
     const players = pl.results.map(p => Object.assign(p, { xp: x[p.nick] || 0, tier: tierOf(tiers.results, x[p.nick] || 0), claimed: cls[p.nick] || [] }));
     const settings = {}; for (const r of S.results) if (r.key !== 'staff_key_hash') settings[r.key] = r.value;
     const hasStaff = S.results.some(r => r.key === 'staff_key_hash' && r.value);
-    if (role !== 'owner') return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results };
+    const inside = await insideList(db, c.now);
+    if (role !== 'owner') return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, inside };
     const keys = {}; for (const g of GAMES) keys[g] = !!apiKey(env, g);
     const apiRecent = (await db.prepare('SELECT day, nick, g, matches, wins, kills, top4, checked, err FROM api_rows ORDER BY checked DESC LIMIT 15').all()).results;
-    return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, pcs: pcs.results, settings, hasStaff, happy: happyNow(settings, c), games: { keys, recent: apiRecent } };
+    return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, pcs: pcs.results, settings, hasStaff, inside, happy: happyNow(settings, c), games: { keys, recent: apiRecent } };
   }
   if (op === 'approve') {
     await ensureFullname(db);
@@ -1065,6 +1136,7 @@ async function hAdmin(env, b) {
     await db.prepare("INSERT INTO settings (key, value) VALUES ('staff_key_hash', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(k ? await sha256('staff:' + k) : '').run();
     return done();
   }
+  if (op === 'stats') return { ok: true, stats: await stats(db, c) };
   if (op === 'pollnow') { const r = await pollGames(env, c); bust(); return { ok: true, r }; }
   if (op === 'delpc') { await db.prepare('DELETE FROM pcs WHERE k = ?').bind(String(b.k || '')).run(); return done(); }
   if (op === 'newpc') {
@@ -1074,7 +1146,7 @@ async function hAdmin(env, b) {
   }
   if (op === 'export') {
     const out = {};
-    for (const t of ['players', 'events', 'claims', 'tiers', 'challenges', 'goals', 'pcs', 'hof', 'game_stats', 'api_rows', 'settings', 'achievements']) out[t] = (await db.prepare('SELECT * FROM ' + t).all()).results;
+    for (const t of ['players', 'events', 'claims', 'tiers', 'challenges', 'goals', 'pcs', 'hof', 'game_stats', 'api_rows', 'settings', 'achievements', 'presence']) out[t] = (await db.prepare('SELECT * FROM ' + t).all()).results;
     out.settings = out.settings.filter(r => r.key !== 'staff_key_hash');
     for (const p of out.players) { delete p.pin_hash; delete p.pin_salt; }
     return { ok: true, at: c.now, data: out };

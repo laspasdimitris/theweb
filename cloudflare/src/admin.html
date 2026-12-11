@@ -65,6 +65,30 @@ details summary{cursor:pointer;color:var(--mt);font-family:var(--hd);font-style:
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#161618;border:1px solid var(--gb2);padding:10px 18px;border-radius:12px;opacity:0;transition:.2s;pointer-events:none;z-index:50}
 #toast.on{opacity:1}
 .ok{color:var(--grn)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.tile{background:rgba(255,255,255,.04);border:1px solid var(--gb);border-radius:14px;padding:12px 14px}
+.tile .v{font-family:var(--hd);font-style:italic;font-weight:900;font-size:32px;line-height:1.05}
+.tile .l{color:var(--mt);font-size:12px;text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+.tile .d{font-size:12px;margin-top:2px}
+.up{color:var(--grn)}.down{color:var(--red2)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:18px}
+.bars .b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.bars .c{width:100%;max-width:34px;background:rgba(229,69,63,.45);border-radius:5px 5px 2px 2px;min-height:2px;position:relative}
+.bars .b.mx .c{background:var(--red2);box-shadow:var(--glow)}
+.bars .c i{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:700;color:var(--tx)}
+.bars .x{font-size:10.5px;color:var(--dm);margin-top:5px;white-space:nowrap}
+.bars .b.zero .c i{display:none}
+.lst{list-style:none;margin:0;padding:0}
+.lst li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--gb)}
+.lst li:last-child{border:0}
+.lst .r{margin-left:auto;font-family:var(--hd);font-style:italic;font-weight:900;font-size:18px}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.pp{display:flex;align-items:center;gap:12px;background:rgba(58,209,106,.06);border:1px solid rgba(58,209,106,.28);border-radius:14px;padding:10px 12px}
+.pp.old{background:rgba(255,255,255,.03);border-color:var(--gb);opacity:.75}
+.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;font-family:var(--hd);font-weight:900;font-style:italic;background:rgba(255,255,255,.07);border:1px solid var(--gb2);flex:none}
+.pp b{font-size:15px}
+@media(max-width:820px){.tiles,.tiles.t4{grid-template-columns:1fr 1fr!important}.tile .v{font-size:26px}.bars .x .wd{display:none}.bars{gap:2px}.bars .x{font-size:9.5px}}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--grn);box-shadow:0 0 8px var(--grn);margin-right:6px}
 </style>
 </head>
 <body>
@@ -75,7 +99,7 @@ details summary{cursor:pointer;color:var(--mt);font-family:var(--hd);font-style:
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SITE = 'https://laspasdimitris.github.io/theweb/';
-let KEY = localStorage.getItem('adm_key') || '', D = null, tab = 'pend', q = '';
+let KEY = localStorage.getItem('adm_key') || '', D = null, tab = 'pend', q = '', ST = null, stErr = '';
 const own = () => D && D.role === 'owner';
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2500); }
 async function api(op, o) {
@@ -84,7 +108,9 @@ async function api(op, o) {
   if (!d.ok) throw new Error(d.msg || d.error || 'Σφάλμα');
   return d;
 }
-async function reload() { D = await api('list'); if (!own() && tab === 'set') tab = 'pend'; render(); }
+async function reload() { D = await api('list'); if (!own() && (tab === 'set' || tab === 'st')) tab = 'pend'; render(); }
+// Η λίστα «Μέσα» ανανεώνεται μόνη της κάθε λεπτό όσο είναι ανοιχτή
+setInterval(() => { if (D && tab === 'in' && !document.hidden) reload().catch(() => {}); }, 60000);
 async function act(op, o, msg) { try { const r = await api(op, o); toast(msg || '✅ Έγινε'); await reload(); return r; } catch (e) { toast('⚠️ ' + e.message); } }
 
 function login() {
@@ -94,13 +120,14 @@ function login() {
 }
 function render() {
   const np = D.players.filter(p => p.status === 'pending').length;
-  const tabs = [['pend', 'Εγκρίσεις' + (np ? ' (' + np + ')' : '')], ['pl', 'Παίκτες']];
-  if (own()) tabs.push(['set', 'Ρυθμίσεις']);
+  const ni = D.inside ? D.inside.list.filter(x => x.inside).length : 0;
+  const tabs = [['pend', 'Εγκρίσεις' + (np ? ' (' + np + ')' : '')], ['in', 'Μέσα τώρα' + (ni ? ' (' + ni + ')' : '')], ['pl', 'Παίκτες']];
+  if (own()) tabs.push(['st', 'Στατιστικά'], ['set', 'Ρυθμίσεις']);
   $('#who').textContent = own() ? 'Υπεύθυνος' : 'Προσωπικό';
   $('#nav').innerHTML = tabs.map(t => '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '<button id="out">Έξοδος</button>';
-  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
-  $('#out').onclick = () => { localStorage.removeItem('adm_key'); KEY = ''; D = null; login(); };
-  $('#app').innerHTML = ({ pend: vPend, pl: vPl, set: vSet })[tab]();
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; if (tab === 'st') { ST = null; stErr = ''; } if (tab === 'in') reload().catch(() => {}); render(); });
+  $('#out').onclick = () => { localStorage.removeItem('adm_key'); KEY = ''; D = null; ST = null; stErr = ''; login(); };
+  $('#app').innerHTML = ({ pend: vPend, in: vIn, pl: vPl, st: vStats, set: vSet })[tab]();
   bind();
 }
 function vPend() {
@@ -120,6 +147,58 @@ function vPl() {
         (own() ? '<td><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-a="tour" data-n="' + esc(p.nick) + '">🏆 Τουρνουά</button><select style="width:64px" data-m="' + esc(p.nick) + '"><option value="">⋯</option><option value="award">+/− XP</option><option value="pin">Νέο PIN</option><option value="unlock">Ξεκλείδωμα λογαριασμών</option>' +
           (p.status === 'banned' ? '<option value="approve">Επαναφορά</option>' : '<option value="ban">Αποκλεισμός</option>') + '</select></div></td>' : '') + '</tr>';
     }).join('') + '</table></div>';
+}
+/* ---------- ποιος είναι μέσα ---------- */
+const hm = ts => new Date(ts).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hour12: false });
+function ago(ms) { const m = Math.max(0, Math.round(ms / 6e4)); return m < 1 ? 'μόλις τώρα' : m < 60 ? 'πριν ' + m + 'λ' : 'πριν ' + Math.floor(m / 60) + 'ω' + (m % 60 ? ' ' + (m % 60) + 'λ' : ''); }
+function av(x) { return '<div class="av">' + (x.badge && !/^px-/.test(x.badge) ? x.badge : esc(x.nick.charAt(0).toUpperCase())) + '</div>'; }
+function vIn() {
+  const I = D.inside || { hours: 4, now: Date.now(), list: [] }, now = Date.now();
+  const inn = I.list.filter(x => x.inside), old = I.list.filter(x => !x.inside);
+  const pp = (x, o) => '<div class="pp' + (o ? ' old' : '') + '">' + av(x) + '<div style="min-width:0"><b>' + esc(x.nick) + '</b><div class="muted">' + (x.pc ? '🖥️ ' + esc(x.pc) + ' · ' : '') + 'μπήκε ' + hm(x.first_ts) + '</div><div class="muted" style="font-size:12px">' + (o ? 'τελ. σκανάρισμα ' + hm(x.ts) : ago(now - x.first_ts)) + '</div></div></div>';
+  return '<div class="card"><h3><span class="dot"></span>Μέσα τώρα · ' + inn.length + '</h3><p class="muted" style="margin-top:-6px">Όσοι έκαναν check-in τις τελευταίες ' + I.hours + ' ώρες. Δεν υπάρχει check-out, οπότε είναι εκτίμηση: αν κάποιος ξανασκανάρει, μένει στη λίστα. Ανανεώνεται μόνο του κάθε λεπτό.</p>' +
+    (inn.length ? '<div class="who">' + inn.map(x => pp(x, false)).join('') + '</div>' : '<p class="muted">Κανείς αυτή τη στιγμή.</p>') +
+    '<div class="row" style="margin-top:12px"><button class="btn sm" id="rin">↻ Ανανέωση</button><span class="muted">' + hm(now) + '</span></div></div>' +
+    (old.length ? '<div class="card"><h3>Πέρασαν νωρίτερα</h3><div class="who">' + old.map(x => pp(x, true)).join('') + '</div></div>' : '');
+}
+
+/* ---------- στατιστικά (μόνο υπεύθυνος) ---------- */
+const WDN = ['Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ', 'Κυρ'];
+function bars(arr) { // [{x, n}]
+  const mx = Math.max(1, ...arr.map(a => a.n));
+  return '<div class="bars">' + arr.map(a => '<div class="b' + (a.n === mx && a.n ? ' mx' : '') + (a.n ? '' : ' zero') + '" title="' + esc(a.t || a.x) + ': ' + a.n + '"><div class="c" style="height:' + Math.round(a.n / mx * 100) + '%"><i>' + a.n + '</i></div><div class="x">' + (a.h || esc(a.x)) + '</div></div>').join('') + '</div>';
+}
+function tile(v, l, d) { return '<div class="tile"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + (d ? '<div class="d">' + d + '</div>' : '') + '</div>'; }
+function vStats() {
+  if (!ST) {
+    if (!stErr) api('stats').then(d => { ST = d.stats; if (tab === 'st') render(); }).catch(e => { stErr = e.message; if (tab === 'st') render(); });
+    return '<div class="card"><h3>Στατιστικά</h3><p class="muted">' + (stErr ? '⚠️ ' + esc(stErr) : 'Φόρτωση…') + '</p></div>';
+  }
+  const S = ST, P = S.players;
+  const diff = S.monthVisits - S.prevMonthSoFar, pct = S.prevMonthSoFar ? Math.round(diff / S.prevMonthSoFar * 100) : null;
+  const dtxt = S.prevMonthSoFar || S.monthVisits ? '<span class="' + (diff >= 0 ? 'up' : 'down') + '">' + (diff >= 0 ? '▲ +' : '▼ ') + diff + (pct !== null ? ' (' + (pct >= 0 ? '+' : '') + pct + '%)' : '') + '</span> <span class="muted">vs ίδιες μέρες ' + esc(S.prevMonth) + '</span>' : '';
+  const avg = P.activeMonth ? (S.monthVisits / P.activeMonth).toFixed(1).replace('.', ',') : '0';
+  const best = (arr, names) => { let m = -1, i = -1; arr.forEach((v, j) => { if (v > m) { m = v; i = j; } }); return m > 0 ? names(i) : '–'; };
+  const hrsOrder = []; for (let h = 10; h < 34; h++) hrsOrder.push(h % 24);
+  const hourBars = hrsOrder.map(h => ({ x: String(h).padStart(2, '0'), t: String(h).padStart(2, '0') + ':00', n: S.hours[h] }));
+  const li = (em, name, n) => '<li><span>' + em + '</span><span>' + esc(name) + '</span><span class="r">' + n + '</span></li>';
+  const none = '<p class="muted">Δεν υπάρχουν ακόμα δεδομένα.</p>';
+  return '<div class="card"><h3>📊 Στατιστικά · ' + esc(S.month) + '</h3><div class="tiles">' +
+      tile(S.today, 'Check-in σήμερα') + tile(S.week, 'Αυτή την εβδομάδα') + tile(S.monthVisits, 'Check-in μήνα', dtxt) +
+      tile(P.activeMonth, 'Ενεργοί παίκτες μήνα', '<span class="muted">' + avg + ' επισκέψεις ο καθένας</span>') +
+      tile(P.newMonth, 'Νέες εγγραφές μήνα', '<span class="muted">σύνολο εγκεκριμένοι: ' + P.approved + (P.pending ? ' · εκκρεμούν ' + P.pending : '') + '</span>') +
+      tile(S.allVisits, 'Check-in από την αρχή') + '</div>' +
+      '<div class="row" style="margin-top:10px;justify-content:space-between"><span class="muted">Πιο γεμάτη ώρα: <b style="color:var(--tx)">' + best(S.hours, i => String(i).padStart(2, '0') + ':00') + '</b> · Πιο γεμάτη μέρα: <b style="color:var(--tx)">' + best(S.wdays, i => WDN[i]) + '</b> <span class="muted">(τελευταίες 30 μέρες)</span></span><button class="btn sm" id="rst">↻ Ανανέωση</button></div></div>' +
+    '<div class="card"><h3>Check-in ανά μέρα · τελευταίες 14</h3>' + bars(S.days.map(d => ({ x: d.day, h: '<span class="wd">' + WDN[d.wd] + ' </span>' + +d.day.slice(8), t: WDN[d.wd] + ' ' + d.day, n: d.n }))) + '</div>' +
+    '<div class="grid">' +
+      '<div class="card"><h3>Τι ώρα μπαίνουν</h3><p class="muted" style="margin-top:-6px">Ώρα check-in, τελευταίες 30 μέρες</p>' + bars(hourBars) + '</div>' +
+      '<div class="card"><h3>Ποια μέρα μπαίνουν</h3><p class="muted" style="margin-top:-6px">Τελευταίες 30 μέρες</p>' + bars(S.wdays.map((n, i) => ({ x: WDN[i], n }))) + '</div>' +
+      '<div class="card"><h3>🔥 Πιο συχνοί πελάτες</h3><p class="muted" style="margin-top:-6px">Μέρες με check-in αυτόν τον μήνα</p>' + (S.topVisitors.length ? '<ul class="lst">' + S.topVisitors.map((x, i) => li(['🥇', '🥈', '🥉', '4.', '5.'][i], x.nick, x.n)).join('') + '</ul>' : none) + '</div>' +
+      '<div class="card"><h3>🎯 Challenges μήνα</h3><div class="tiles t4" style="grid-template-columns:repeat(4,1fr)">' + tile(S.done.challenge, 'Challenges') + tile(S.done.bounty, 'Bounty') + tile(S.done.tournament, 'Τουρνουά') + tile(S.done.friend, 'Φέρε φίλο') + '</div>' +
+        (S.topChallenges.length ? '<ul class="lst" style="margin-top:8px">' + S.topChallenges.map(x => li(x.em || '🎯', x.title, x.n)).join('') + '</ul>' : '') + '</div>' +
+      '<div class="card"><h3>🎁 Δώρα που δόθηκαν</h3><p class="muted" style="margin-top:-6px">Αυτόν τον μήνα, για να ξέρεις το κόστος</p>' + (S.claims.length ? '<ul class="lst">' + S.claims.map(x => li(x.emoji || '🎁', (x.tier ? 'T' + x.tier + ' · ' : '') + (x.reward || x.code), x.n + '×')).join('') + '</ul>' : none) + '</div>' +
+      '<div class="card"><h3>⚡ Happy Hour</h3><div class="tiles">' + tile(S.happyVisits, 'Check-in σε Happy Hour', '<span class="muted">' + (S.monthVisits ? Math.round(S.happyVisits / S.monthVisits * 100) : 0) + '% των check-in του μήνα</span>') + '</div><p class="muted">Ανοίγεις/κλείνεις το Happy Hour από τις Ρυθμίσεις.</p></div>' +
+    '</div>';
 }
 function dIn(ts) { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function lk(name, url, k) { return '<div class="lk"><span class="n">' + esc(name) + '</span><code>' + esc(url) + '</code><button class="btn sm" data-copy="' + esc(url) + '">Αντιγραφή</button>' + (k ? '<button class="btn sm" data-del="' + esc(k) + '" title="Διαγραφή">✕</button>' : '') + '</div>'; }
@@ -212,6 +291,8 @@ function bind() {
     await act('config', { settings: { happy: JSON.stringify(h) } }, h.on ? '⚡ Happy Hour αποθηκεύτηκε' : 'Happy Hour κλειστό');
   };
   const sc = $('#savecfg'); if (sc) sc.onclick = async () => { let o; try { o = JSON.parse($('#cfg').value); } catch (e) { return toast('⚠️ Λάθος JSON: ' + e.message); } await act('config', o, 'Αποθηκεύτηκε'); };
+  const ri = $('#rin'); if (ri) ri.onclick = () => reload().then(() => toast('↻ Ενημερώθηκε')).catch(e => toast('⚠️ ' + e.message));
+  const rs = $('#rst'); if (rs) rs.onclick = () => { ST = null; stErr = ''; render(); };
   const pn = $('#pollnow'); if (pn) pn.onclick = async () => { try { const d = await api('pollnow'); toast(d.r.msg || ('🎮 ' + d.r.checked + ' έλεγχοι, ' + d.r.awarded + ' challenges')); await reload(); } catch (e) { toast('⚠️ ' + e.message); } };
   const ex = $('#exp'); if (ex) ex.onclick = async () => { try { const d = await api('export'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = 'season-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); } catch (e) { toast('⚠️ ' + e.message); } };
 }
