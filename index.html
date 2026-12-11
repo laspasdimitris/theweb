@@ -1994,7 +1994,7 @@ function tickCd() {
 }
 
 function shell(inner) {
-  return '<header><div class="hrow"><span class="logo" style="background-image:url(' + LOGO + ')"></span><span class="sub">Season Pass · Ευόσμου</span><span class="hsp"></span>' +
+  return '<header><div class="hrow"><a href="#" data-v="home" class="logo" title="Αρχική" aria-label="Αρχική" style="background-image:url(' + LOGO + ')"></a><span class="sub">Season Pass · Ευόσμου</span><span class="hsp"></span>' +
     '<nav class="topnav">' + TABS.map(t => '<button data-v="' + t[0] + '" class="' + (view === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</nav></div></header>' +
     '<main class="' + (animNext ? 'anim' : '') + '">' + inner + '</main><footer>THE WEB Ευόσμου · Powered by <b>LASPAS</b></footer>' +
     '<nav class="bnav glass">' + TABS.map(t => '<button data-v="' + t[0] + '" class="' + (view === t[0] ? 'on' : '') + '">' + IC[t[0]] + '<span>' + t[1].replace('Hall of Fame', 'HoF').replace('Battle Pass', 'Pass') + '</span></button>').join('') + '</nav>';
@@ -2325,7 +2325,7 @@ function render() {
   animNext = false;
   const fill = document.querySelector('.track .fill'), gots = document.querySelectorAll('.track .tr.got');
   if (fill && gots.length) { const lg = gots[gots.length - 1]; fill.style.height = Math.max(0, lg.offsetTop + lg.offsetHeight / 2 - 18) + 'px'; }
-  document.querySelectorAll('[data-v]').forEach(b => b.onclick = e => { e.preventDefault(); view = b.dataset.v; if (TABS.some(t => t[0] === view)) ls.set('sp_view', view); if (view === 'join') joinDone = null; animNext = true; render(); scrollTo(0, 0); });
+  document.querySelectorAll('[data-v]').forEach(b => b.onclick = e => { e.preventDefault(); view = b.dataset.v; if (view === 'join') joinDone = null; animNext = true; render(); scrollTo(0, 0); });
   if (view === 'bp' && MS) bindGames();
   if (view === 'bp' && !meCard) bindLogin('bpl', () => { loadMe().then(() => { animNext = true; render(); }); });
   const fg = $('#forget');
@@ -2462,8 +2462,7 @@ if (PC) {
   setInterval(() => load().then(tvRender).catch(() => {}), 60000);
   document.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') tvNext(1); if (e.key === 'ArrowLeft') tvNext(-1); });
 } else {
-  view = ls.get('sp_view') || 'home';
-  if (!TABS.some(t => t[0] === view)) view = 'home';
+  view = 'home'; // κάθε άνοιγμα του link ξεκινά από την Αρχική
   TOK = ls.get('sp_tok') || null; me = TOK ? (ls.get('sp_me') || null) : null;
   const cm = location.search.match(/[?&]c=([0-9A-Za-z]{6})/);
   if (cm) { CI = { code: cm[1].toUpperCase(), res: null }; view = 'ci'; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
