@@ -155,7 +155,7 @@ function av(x) { return '<div class="av">' + (x.badge && !/^px-/.test(x.badge) ?
 function vIn() {
   const I = D.inside || { hours: 4, now: Date.now(), list: [] }, now = Date.now();
   const inn = I.list.filter(x => x.inside), old = I.list.filter(x => !x.inside);
-  const pp = (x, o) => '<div class="pp' + (o ? ' old' : '') + '">' + av(x) + '<div style="min-width:0"><b>' + esc(x.nick) + '</b><div class="muted">' + (x.pc ? '🖥️ ' + esc(x.pc) + ' · ' : '') + 'μπήκε ' + hm(x.first_ts) + '</div><div class="muted" style="font-size:12px">' + (o ? 'τελ. σκανάρισμα ' + hm(x.ts) : ago(now - x.first_ts)) + '</div></div></div>';
+  const pp = (x, o) => '<div class="pp' + (o ? ' old' : '') + '">' + av(x) + '<div style="min-width:0"><b>' + esc(x.nick) + '</b><div class="muted">' + 'μπήκε ' + hm(x.first_ts) + '</div><div class="muted" style="font-size:12px">' + (o ? 'τελ. σκανάρισμα ' + hm(x.ts) : ago(now - x.first_ts)) + '</div></div></div>';
   return '<div class="card"><h3><span class="dot"></span>Μέσα τώρα · ' + inn.length + '</h3><p class="muted" style="margin-top:-6px">Όσοι έκαναν check-in τις τελευταίες ' + I.hours + ' ώρες. Δεν υπάρχει check-out, οπότε είναι εκτίμηση: αν κάποιος ξανασκανάρει, μένει στη λίστα. Ανανεώνεται μόνο του κάθε λεπτό.</p>' +
     (inn.length ? '<div class="who">' + inn.map(x => pp(x, false)).join('') + '</div>' : '<p class="muted">Κανείς αυτή τη στιγμή.</p>') +
     '<div class="row" style="margin-top:12px"><button class="btn sm" id="rin">↻ Ανανέωση</button><span class="muted">' + hm(now) + '</span></div></div>' +
