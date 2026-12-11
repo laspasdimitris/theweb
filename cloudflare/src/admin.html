@@ -134,7 +134,7 @@ function vPend() {
   const L = D.players.filter(p => p.status === 'pending');
   if (!L.length) return '<div class="card"><h3>Εγκρίσεις</h3><p class="muted">Καμία εκκρεμής εγγραφή. 👌</p></div>';
   return '<div class="card"><h3>Νέες εγγραφές</h3><p class="muted" style="margin-top:-6px">Επιβεβαίωσε ποιος είναι, γράψε το ονοματεπώνυμό του και πάτα Έγκριση. Δεν φαίνεται πουθενά δημόσια.</p><table><tr><th>Nickname</th><th>Λογαριασμοί</th><th>Φίλος</th><th>Πότε</th><th></th></tr>' + L.map(p =>
-    '<tr><td><b>' + esc(p.nick) + '</b><input data-fn="' + esc(p.nick) + '" value="' + esc(p.fullname || '') + '" placeholder="Ονοματεπώνυμο *" maxlength="60" style="display:block;margin-top:6px;width:100%;min-width:190px"></td><td class="muted">' + [p.riot, p.steam, p.pubg, p.dota && 'Dota: ' + p.dota].filter(Boolean).map(esc).join('<br>') + '</td><td>' + esc(p.ref) + '</td><td class="muted">' + new Date(p.created_at).toLocaleString('el-GR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</td>' +
+    '<tr><td><b>' + esc(p.nick) + '</b><input data-fn="' + esc(p.nick) + '" value="' + esc(p.fullname || '') + '" placeholder="Ονοματεπώνυμο *" maxlength="60" style="display:block;margin-top:6px;width:100%;min-width:190px"></td><td class="muted">' + [p.riot, p.steam, p.pubg, p.dota && 'Dota: ' + p.dota].filter(Boolean).map(esc).join('<br>') + '</td><td>' + esc(p.ref) + '</td><td class="muted">' + new Date(p.created_at).toLocaleString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</td>' +
     '<td><div class="row"><button class="btn red sm" data-a="approve" data-n="' + esc(p.nick) + '">Έγκριση</button><button class="btn sm" data-a="reject" data-n="' + esc(p.nick) + '">Απόρριψη</button></div></td></tr>').join('') + '</table></div>';
 }
 function vPl() {
@@ -149,7 +149,7 @@ function vPl() {
     }).join('') + '</table></div>';
 }
 /* ---------- ποιος είναι μέσα ---------- */
-const hm = ts => new Date(ts).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hour12: false });
+const hm = ts => new Date(ts).toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit', hour12: false });
 function ago(ms) { const m = Math.max(0, Math.round(ms / 6e4)); return m < 1 ? 'μόλις τώρα' : m < 60 ? 'πριν ' + m + 'λ' : 'πριν ' + Math.floor(m / 60) + 'ω' + (m % 60 ? ' ' + (m % 60) + 'λ' : ''); }
 function av(x) { return '<div class="av">' + (x.badge && !/^px-/.test(x.badge) ? x.badge : esc(x.nick.charAt(0).toUpperCase())) + '</div>'; }
 function vIn() {
@@ -243,7 +243,7 @@ function happyCard() {
 function gamesCard() {
   const G = D.games || { keys: {}, recent: [] }, names = { LOL: 'LoL (RIOT_KEY)', TFT: 'TFT (RIOT_KEY)', CS2: 'CS2 (STEAM_KEY)', PUBG: 'PUBG (PUBG_KEY)', DOTA: 'Dota 2 (χωρίς κλειδί)' };
   const keys = Object.keys(names).map(g => '<span class="pill" style="margin:2px">' + (G.keys[g] ? '✅ ' : '⬜ ') + names[g] + '</span>').join(' ');
-  const rows = (G.recent || []).slice(0, 8).map(r => '<tr><td>' + esc(r.nick) + '</td><td>' + esc(r.g) + '</td><td>' + r.matches + ' / ' + r.wins + ' / ' + (r.g === 'TFT' ? 'top4 ' + (r.top4 || 0) : r.kills) + '</td><td class="muted">' + (r.err ? '⚠️ ' + esc(r.err) : new Date(r.checked).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' })) + '</td></tr>').join('');
+  const rows = (G.recent || []).slice(0, 8).map(r => '<tr><td>' + esc(r.nick) + '</td><td>' + esc(r.g) + '</td><td>' + r.matches + ' / ' + r.wins + ' / ' + (r.g === 'TFT' ? 'top4 ' + (r.top4 || 0) : r.kills) + '</td><td class="muted">' + (r.err ? '⚠️ ' + esc(r.err) : new Date(r.checked).toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' })) + '</td></tr>').join('');
   return '<div class="card full"><h3>🎮 Αυτόματα από τα παιχνίδια</h3><p class="muted" style="margin-top:-4px">Κάθε 15 λεπτά ελέγχονται όσοι έκαναν check-in και δίνονται μόνα τους τα challenges νικών/kills/ματς.</p><div>' + keys + '</div>' +
     '<p class="muted" style="margin:8px 0 0">Κανόνες στο JSON (πεδίο <code>rule</code>): <code>LOL WIN 1</code>, <code>PUBG KILL 5</code>, <code>CS2 MATCH 3</code>, <code>TFT TOP4 2</code> (θέσεις 1-4), <code>TFT WIN 1</code> (1η θέση), <code>DOTA WIN 1</code>, <code>DOTA KILL 15</code>, <code>ANY MATCH 5</code> (όλα τα παιχνίδια). Μαζί: <code>LOL,TFT MATCH 4</code>.</p>' +
     (rows ? '<table style="margin-top:10px"><tr><th>Παίκτης</th><th>Παιχνίδι</th><th>Ματς / Νίκες / Kills</th><th>Έλεγχος</th></tr>' + rows + '</table>' : '<p class="muted">Δεν έχει γίνει ακόμα έλεγχος.</p>') +

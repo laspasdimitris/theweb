@@ -157,7 +157,8 @@ async function buildPublic(env) {
     db.prepare("SELECT w.nick, w.xp FROM xp_week w JOIN players p ON p.nick = w.nick WHERE w.week = ? AND w.xp > 0 AND p.status = 'approved' ORDER BY w.xp DESC LIMIT 1").bind(c.prevWeek),
     db.prepare('SELECT * FROM challenges ORDER BY rowid'),
     db.prepare('SELECT * FROM goals ORDER BY (CASE WHEN from_ts <= ?1 AND to_ts >= ?1 THEN 0 WHEN from_ts > ?1 THEN 1 ELSE 2 END), ABS(from_ts - ?1) LIMIT 1').bind(c.now),
-    db.prepare('SELECT nick, em, txt, pts, ts, kind FROM events ORDER BY id DESC LIMIT 10'),
+    // Live feed: από την έναρξη της σεζόν και μετά (οι δοκιμές πριν την 1η μέρα δεν φαίνονται)
+    db.prepare('SELECT nick, em, txt, pts, ts, kind FROM events WHERE ts >= ? ORDER BY id DESC LIMIT 10').bind(pre ? 0 : start),
     db.prepare('SELECT * FROM hof ORDER BY month DESC LIMIT 24'),
     db.prepare("SELECT nick, badge FROM players WHERE badge != '' AND status = 'approved'"),
     db.prepare("SELECT COUNT(*) AS n FROM players WHERE status = 'approved'"),

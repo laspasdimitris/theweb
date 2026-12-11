@@ -69,6 +69,7 @@ h3:before{content:"";width:4px;height:17px;background:var(--red);border-radius:2
 .pill{display:inline-flex;align-items:center;gap:5px;font-family:var(--hd);font-size:12px;font-weight:800;letter-spacing:.6px;padding:3px 10px;border-radius:99px;background:var(--g1);border:1px solid var(--gb2);white-space:nowrap;text-transform:uppercase}
 .pill.r{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 14px rgba(208,55,50,.4)}
 .pill.w{background:#fff;color:#000;border-color:#fff}
+.pill.apl{white-space:normal;max-width:100%;line-height:1.25}
 .tier{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 7px;border-radius:7px;font-family:var(--hd);font-weight:800;font-size:13px;background:rgba(255,255,255,.08);border:1px solid var(--gb2)}
 .tier.t1,.tier.t2{background:linear-gradient(180deg,#2c2c30,#1b1b1e);color:#e6e6e6}
 .tier.t3,.tier.t4{background:linear-gradient(180deg,#5a2321,#33151a);border-color:rgba(229,69,63,.35);color:#ffd9d7}
@@ -567,6 +568,10 @@ body.tv:after{display:none}
 .tvtier .n{font-family:var(--hd);font-style:italic;font-weight:800;font-size:1.25vw;letter-spacing:0;color:var(--ember)}
 .tvtier .rw{font-weight:800;font-size:1.35vw;line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tvtier.legend{background:linear-gradient(115deg,rgba(242,193,78,.18),#121214 60%)!important;border-color:rgba(242,193,78,.5)}
+/* TV με Happy Hour banner: λιγότερος χώρος για τις διαφάνειες → πιο σφιχτές κάρτες */
+.hhon .tvhh{padding:1vh 2vw;margin-bottom:1.4vh}.hhon .tvhh .t{font-size:min(2.6vw,4.6vh)}.hhon .tvhh .d{font-size:min(1.4vw,2.5vh)}
+.hhon .tvc .tt{font-size:min(1.8vw,3.1vh)!important}.hhon .tvc .d{-webkit-line-clamp:1!important;font-size:min(1.25vw,2.2vh)!important}.hhon .tvc .em{font-size:min(3vw,5vh)!important}
+.hhon .tvgoal{padding:2vh 4vw;gap:1.2vh}.hhon .tvgoal .t{font-size:min(3vw,5vh)}.hhon .tvgoal .n{font-size:min(6vw,9vh)}.hhon .tvgoal .prog{height:2.6vh}
 .tvf{margin-top:1.6vh;padding:1.4vh 2vw}
 .tvf .cta{font-weight:900;font-size:1.9vw}
 .tvf .qrb.ci img,.tvf .qrb.ci svg{width:13vh;height:13vh;box-shadow:0 0 0 3px var(--sig)}
@@ -1872,7 +1877,7 @@ function dLeft(ts) { const d = Math.ceil((ts - Date.now()) / 864e5); return d <=
 function daysLeft(ts) { return 'λήγει ' + dLeft(ts); }
 function weekLine() {
   const s = D.season;
-  if (s.status === 'pre') return 'Ξεκινά ' + new Date(s.start).toLocaleDateString('el-GR', { day: 'numeric', month: 'long' });
+  if (s.status === 'pre') return 'Ξεκινά ' + new Date(s.start).toLocaleDateString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long' });
   return 'Σεζόν μήνα · τελειώνει ' + dLeft(s.end);
 }
 function chLine() { return D.season.status === 'pre' ? weekLine() : 'Νέα challenges κάθε Δευτέρα · τα επόμενα ' + dLeft(D.season.weekEnd); }
@@ -1966,7 +1971,7 @@ function shell(inner) {
 function goalCard() {
   const g = D.goal;
   if (!g) return '';
-  const st = g.status === 'pre' ? 'Ξεκινά ' + new Date(g.from).toLocaleDateString('el-GR') : g.status === 'ended' ? 'Έληξε' : daysLeft(g.to);
+  const st = g.status === 'pre' ? 'Ξεκινά ' + new Date(g.from).toLocaleDateString('el-GR', { timeZone: 'Europe/Athens' }) : g.status === 'ended' ? 'Έληξε' : daysLeft(g.to);
   return '<div class="glass goal hud-in" style="--i:1"><span class="pct">' + g.pct + '%</span><div class="k">🌍 Community Goal · ' + esc(st) + '</div><h2 style="padding-right:56px">' + esc(g.title) + '</h2>' +
     '<div class="big">' + nf(g.progress) + ' <span>/ ' + nf(g.target) + '</span></div><div class="prog"><i style="width:' + g.pct + '%"></i></div>' +
     '<div class="rwd"><span style="font-size:18px">🎁</span><div><span class="muted">Αν το πιάσουμε όλοι μαζί:</span><br><b>' + esc(g.reward) + '</b></div></div>' +
@@ -1994,9 +1999,11 @@ function bountyHtml(i) {
   const b = D.bounty; if (!b) return '';
   return '<div class="sect"><h3>🎯 Bounty της ημέρας</h3><div class="bounty">' + chCard(b, meCard && meCard.today && meCard.today[b.id], i || 0) + '</div><div class="sm muted" style="margin-top:6px">Αλλάζει κάθε μέρα στις 00:00.</div></div>';
 }
+// Πολλά παιχνίδια στο ταμπελάκι → «5 παιχνίδια» (η λίστα υπάρχει ήδη στην περιγραφή)
+function apiShort(a) { const n = String(a).split(' / ').length; return n > 2 ? n + ' παιχνίδια' : a; }
 function chCard(c, done, i) {
   return '<div class="glass chc lift rise' + (done ? ' done' : '') + '" style="--i:' + (i || 0) + ';--a:' + (CAT[c.cat] || '#E5453F') + '"><div class="top"><span class="em">' + c.emoji + '</span><div style="min-width:0"><div class="cat">' + esc(c.cat) + '</div><div class="tt">' + esc(c.title) + '</div></div><span class="pts">' + (done ? '✓' : '+' + c.pts) + '</span></div><div class="d">' + esc(c.desc) + '</div>' +
-    (c.auto || c.api ? '<div><span class="pill">⚡ Μετράει αυτόματα' + (c.api ? ' · ' + esc(c.api) : '') + '</span></div>' : '') + '</div>';
+    (c.auto || c.api ? '<div><span class="pill apl">⚡ Μετράει αυτόματα' + (c.api ? ' · ' + esc(apiShort(c.api)) : '') + '</span></div>' : '') + '</div>';
 }
 
 /* ---- Happy Hour (ρυθμίζεται στο /admin · Ρυθμίσεις) ---- */
@@ -2193,7 +2200,7 @@ function logout() { TOK = null; me = null; meCard = null; MS = null; ls.set('sp_
 function achHtml() {
   const A = (MS && MS.achievements) || []; if (!A.length) return '';
   const got = A.filter(a => a.got).sort((a, b) => b.got - a.got), lock = A.filter(a => !a.got).sort((a, b) => b.cur / b.need - a.cur / a.need);
-  const dt = t => new Date(t).toLocaleDateString('el-GR', { day: 'numeric', month: 'short', year: 'numeric' });
+  const dt = t => new Date(t).toLocaleDateString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'short', year: 'numeric' });
   const tile = (a, i) => '<div class="ach rise ' + (a.got ? 'got' : 'lock') + '" style="--i:' + i + '" title="' + esc(a.desc) + '"><span class="ae">' + a.em + '</span><div class="an">' + esc(a.name) + '</div><div class="ad">' + (a.got ? '✓ ' + dt(a.got) : esc(a.desc)) + '</div>' +
     (!a.got && a.need > 1 ? '<div class="ab"><i style="width:' + Math.round(a.cur / a.need * 100) + '%"></i></div><div class="ad">' + nf(a.cur) + ' / ' + nf(a.need) + '</div>' : '') + '</div>';
   return '<h3 style="margin-top:22px">🏅 Επιτεύγματα <span class="achc">' + got.length + ' / ' + A.length + '</span></h3><p class="sm muted" style="margin:-4px 0 10px">Μένουν για πάντα, δεν μηδενίζονται με τον μήνα. Ξεκλειδώνουν μόνα τους.</p><div class="achg">' + got.concat(lock.slice(0, 6)).map(tile).join('') + '</div>' +
@@ -2343,25 +2350,25 @@ function tvRender() {
   for (let i = top.length; i < slots; i++) lbRows.push('<div class="tvr emp"><span class="rk">' + (i + 1) + '</span><span class="av">?</span><span class="nm">' + (i === top.length ? 'Η θέση σου εδώ · γράψου με το QR 👉' : '—') + '</span></div>');
   const lbHtml = lbRows.join('');
   const g = D.goal;
-  const goalHtml = g ? '<div class="glass red tvgoal"><div class="k" style="font-size:1.6vw">🌍 Community Goal · ' + esc(daysLeft(g.to)) + '</div><div class="t">' + esc(g.title) + '</div><div class="n">' + nf(g.progress) + ' <span>/ ' + nf(g.target) + ' · ' + g.pct + '%</span></div><div class="prog"><i style="width:' + g.pct + '%"></i></div><div class="rw">🎁 Αν το πιάσουμε: <b class="redt">' + esc(g.reward) + '</b></div></div>' : '';
-  const chHtml = (D.bounty ? '<div class="glass tvc tvbounty"><span class="em">' + D.bounty.emoji + '</span><div><div class="tt">🎯 Bounty: ' + esc(D.bounty.title) + '</div><div class="d">' + esc(tvDesc(D.bounty.desc)) + '</div></div><span class="pts">+' + D.bounty.pts + '</span></div>' : '') + D.weekly.concat(D.always.filter(c => c.id === 'A_FRIEND' || c.id === 'A_VISIT')).slice(0, 6).map(c => '<div class="glass tvc"><span class="em">' + c.emoji + '</span><div><div class="tt">' + esc(c.title) + '</div><div class="d">' + esc(tvDesc(c.desc)) + '</div></div><span class="pts">+' + c.pts + '</span></div>').join('');
+  const goalHtml = g ? '<div class="glass red tvgoal"><div class="k" style="font-size:1.6vw">🌍 Community Goal · ' + esc(g.status === 'pre' ? 'ξεκινά ' + new Date(g.from).toLocaleDateString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long' }) : g.status === 'ended' ? 'έληξε' : daysLeft(g.to)) + '</div><div class="t">' + esc(g.title) + '</div><div class="n">' + nf(g.progress) + ' <span>/ ' + nf(g.target) + ' · ' + g.pct + '%</span></div><div class="prog"><i style="width:' + g.pct + '%"></i></div><div class="rw">🎁 Αν το πιάσουμε: <b class="redt">' + esc(g.reward) + '</b></div></div>' : '';
+  const chHtml = (D.bounty ? '<div class="glass tvc tvbounty"><span class="em">' + D.bounty.emoji + '</span><div><div class="tt">🎯 Bounty: ' + esc(D.bounty.title) + '</div><div class="d">' + esc(tvDesc(D.bounty.desc)) + '</div></div><span class="pts">+' + D.bounty.pts + '</span></div>' : '') + D.weekly.concat(D.always.filter(c => c.id === 'A_FRIEND' || c.id === 'A_VISIT')).slice(0, D.bounty ? 5 : 6).map(c => '<div class="glass tvc"><span class="em">' + c.emoji + '</span><div><div class="tt">' + esc(c.title) + '</div><div class="d">' + esc(tvDesc(c.desc)) + '</div></div><span class="pts">+' + c.pts + '</span></div>').join('');
   const last = D.tiers.length ? D.tiers[D.tiers.length - 1].n : 0;
   const tiersHtml = D.tiers.map(t => '<div class="glass tvtier' + (t.n === last ? ' legend' : '') + '"><span class="em">' + t.emoji + '</span><div class="tx"><span class="n">Tier ' + t.n + ' · ' + nf(t.pts) + ' XP</span><span class="rw">' + esc(String(t.reward).replace(/\s*\(αυτόματο\)/i, '')) + '</span></div></div>').join('');
   const joinUrl = location.origin + location.pathname + '?join';
   const qr = '<div class="qrb ci">' + qrImg(joinUrl) + '<span>ΓΡΑΨΟΥ</span></div>' + (D.discord ? '<div class="qrb">' + qrImg(D.discord, 240) + '<span>DISCORD</span></div>' : '');
   const p = cdParts(s.status === 'pre' ? s.start : s.end);
-  const preHtml = '<div class="glass red tvpre"><div class="k" style="font-size:1.6vw">🚀 Season Pass · ' + esc(weekLine()) + '</div><div class="t">Ξεκινάμε ' + esc(new Date(s.start).toLocaleDateString('el-GR', { day: 'numeric', month: 'long' })) + '</div>' +
+  const preHtml = '<div class="glass red tvpre"><div class="k" style="font-size:1.6vw">🚀 Season Pass · ' + esc(weekLine()) + '</div><div class="t">Ξεκινάμε ' + esc(new Date(s.start).toLocaleDateString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long' })) + '</div>' +
     '<div class="cd"><div><b>' + p[0] + '</b><span>μέρες</span></div><div><b>' + String(p[1]).padStart(2, '0') + '</b><span>ώρες</span></div><div><b>' + String(p[2]).padStart(2, '0') + '</b><span>λεπτά</span></div></div>' +
     '<div class="steps"><div><b class="n">1</b>Γράψου στο site</div><div><b class="n">2</b>Σκάναρε το QR στο PC σου</div><div><b class="n">3</b>Μάζεψε XP → πάρε δώρα 🎁</div></div></div>';
-  const lbSlide = '<div class="tvt">🏆 Leaderboard · ' + esc(s.name) + (s.status === 'pre' ? '<span class="tvsub">ξεκινά ' + esc(new Date(s.start).toLocaleDateString('el-GR', { day: 'numeric', month: 'long' })) + '</span>' : '') + '</div><div class="tvlb' + (one ? ' one' : '') + '">' + lbHtml + '</div>';
+  const lbSlide = '<div class="tvt">🏆 Leaderboard · ' + esc(s.name) + (s.status === 'pre' ? '<span class="tvsub">ξεκινά ' + esc(new Date(s.start).toLocaleDateString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long' })) + '</span>' : '') + '</div><div class="tvlb' + (one ? ' one' : '') + '">' + lbHtml + '</div>';
   const slides = [
     ...(s.status === 'pre' ? [preHtml] : []), lbSlide,
-    goalHtml || '<div class="tvt">🌍 Community Goal</div>',
+    ...(goalHtml ? [goalHtml] : []),
     '<div class="tvt">⚔️ Challenges εβδομάδας</div><div class="tvch">' + chHtml + '</div>',
     '<div class="tvt">🎁 Τα δώρα του μήνα</div><div class="tvtiers">' + tiersHtml + '</div>'
   ];
   NSLIDES = slides.length;
-  $('#app').innerHTML = '<div class="tvw"><div class="tvh"><span class="logo" style="background-image:url(' + LOGO + ')"></span><span class="sn">Season Pass</span><span class="wk">' + esc(weekLine()).replace(/(σε \d+ μέρες|σήμερα|αύριο)$/, '<b>$1</b>') + '</span></div>' +
+  $('#app').innerHTML = '<div class="tvw' + (hhState() ? ' hhon' : '') + '"><div class="tvh"><span class="logo" style="background-image:url(' + LOGO + ')"></span><span class="sn">Season Pass</span><span class="wk">' + esc(weekLine()).replace(/(σε \d+ μέρες|σήμερα|αύριο)$/, '<b>$1</b>') + '</span></div>' +
     hhHtml(true) + tickHtml() + '<div class="slides">' + slides.map((h, i) => '<div class="slide' + (i === slide % NSLIDES ? ' on' : '') + '">' + h + '</div>').join('') + '</div>' +
     '<div class="glass red tvf"><div class="cta">Κάτσε σε <b>PC</b> → σκάναρε το <b>QR</b> της οθόνης → μάζεψε <b>XP</b> 🎁<div class="muted" style="font-size:1.3vw;margin-top:.6vh;text-transform:none">Πρώτη φορά; Σκάναρε το QR εδώ δίπλα και γράψου σε 1 λεπτό.</div></div>'  + qr + '</div>' +
     '<div class="dots">' + slides.map((_, i) => '<i class="' + (i === slide % NSLIDES ? 'on' : '') + '"></i>').join('') + '</div></div><div class="tvfoot">Powered by LASPAS</div>';
