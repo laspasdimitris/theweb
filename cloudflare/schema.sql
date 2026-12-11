@@ -95,7 +95,13 @@ CREATE TABLE IF NOT EXISTS challenges (
 CREATE TABLE IF NOT EXISTS goals (
   id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, target INTEGER NOT NULL,
   reward TEXT NOT NULL, from_ts INTEGER NOT NULL, to_ts INTEGER NOT NULL,
-  progress INTEGER NOT NULL DEFAULT 0
+  progress INTEGER NOT NULL DEFAULT 0,
+  hours INTEGER NOT NULL DEFAULT 0, xbadge TEXT NOT NULL DEFAULT '', xname TEXT NOT NULL DEFAULT ''
+);
+-- Πιασμένα goals με έπαθλο (αντίγραφο, για να μη χαθούν όταν μπει το επόμενο goal)
+CREATE TABLE IF NOT EXISTS goal_wins (
+  gkey TEXT PRIMARY KEY, title TEXT NOT NULL, hours INTEGER NOT NULL DEFAULT 0, xbadge TEXT NOT NULL DEFAULT '', xname TEXT NOT NULL DEFAULT '',
+  from_ts INTEGER NOT NULL, to_ts INTEGER NOT NULL, ts INTEGER NOT NULL
 );
 
 -- Κλειδιά των PC (το k στο ?pc&k=...)

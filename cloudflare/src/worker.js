@@ -18,6 +18,8 @@ export const BADGES = ['🎮', '🕹️', '👾', '🤖', '👽', '👻', '💀'
   '⚔️', '🛡️', '🎯', '💣', '🍗', '🪂', '🔫', '🏹', '🔥', '⚡', '💎', '👑', '🚀', '🏆', '😎', '🤡',
   'px-sword', 'px-heart', 'px-skull', 'px-potion', 'px-slime', 'px-chest', 'px-shield', 'px-aim',
   'px-crown', 'px-pad', 'px-helm', 'px-bolt'];
+// Εμβλήματα του Community Goal (πρωτότυπα pixel): μένουν μόνιμα στην καρτέλα όποιου τα κέρδισε. ΔΕΝ είναι σήματα (δεν επιλέγονται)
+export const XBADGES = ['xp-snow', 'xp-star', 'xp-gift', 'xp-cup', 'xp-medal', 'xp-sun', 'xp-leaf', 'xp-gem'];
 
 /* ---------------- χρόνος (ώρα Αθήνας) ---------------- */
 const FMT = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', weekday: 'short' });
@@ -149,6 +151,7 @@ async function buildPublic(env) {
   const db = env.DB, c = clock(Date.now());
   const S = await settingsMap(db);
   await ensureHof(db, c, S);
+  await snapWins(db, c.now);
   const start = Number(S.season_start || 0), pre = c.now < start;
   const [tiersR, monthR, weekR, powR, chR, goalR, feedR, hofR, avR, totR, joinR] = await db.batch([
     db.prepare('SELECT n, pts, emoji, reward FROM tiers ORDER BY n'),
@@ -176,7 +179,7 @@ async function buildPublic(env) {
 
   const A = activeSet(env, chR.results, pre ? clock(start + 36e5) : c);
   const g = goalR.results[0];
-  const goal = g ? { title: g.title, target: g.target, progress: g.progress, reward: g.reward, from: g.from_ts, to: g.to_ts, pct: Math.min(100, Math.round(g.progress / Math.max(1, g.target) * 100)), status: c.now < g.from_ts ? 'pre' : c.now > g.to_ts ? 'ended' : 'active' } : null;
+  const goal = g ? goalOut(g, c) : null;
 
   const hof = hofR.results.filter(h => h.p1);
   const last = hofR.results.find(h => h.month === c.prevMonth);
@@ -215,6 +218,49 @@ async function publicOut(env) {
   const o = Object.assign({}, d, { happy: happyNow({ happy: d._happy }, clock(Date.now())) });
   delete o._happy;
   return o;
+}
+
+/* ---------------- έπαθλο Community Goal ---------------- */
+// Κάθε goal έχει: hours (δωρεάν ώρες, τις δίνει ο πάγκος) και xbadge/xname (έμβλημα στην καρτέλα του παίκτη).
+// Τα παίρνει όποιος έκανε τουλάχιστον 1 challenge (ή bounty) μέσα στις μέρες του goal, ΑΝ πιαστεί ο στόχος.
+// Όταν πιαστεί, κρατιέται αντίγραφο στο goal_wins, ώστε να μη χαθεί όταν μπει το goal του επόμενου μήνα.
+// Δικό του κλειδί goal_v (όχι schema_v).
+const JAN27 = 1798754400000 + 12 * 36e5;
+let GOAL_READY = false;
+async function ensureGoals(db) {
+  if (GOAL_READY) return;
+  const v = await db.prepare("SELECT value FROM settings WHERE key = 'goal_v'").first().catch(() => null);
+  if (!v || Number(v.value) < 1) {
+    for (const q of ["ALTER TABLE goals ADD COLUMN hours INTEGER NOT NULL DEFAULT 0", "ALTER TABLE goals ADD COLUMN xbadge TEXT NOT NULL DEFAULT ''", "ALTER TABLE goals ADD COLUMN xname TEXT NOT NULL DEFAULT ''"]) {
+      try { await db.prepare(q).run(); } catch (e) { /* υπάρχει ήδη */ }
+    }
+    await db.batch([
+      db.prepare('CREATE TABLE IF NOT EXISTS goal_wins (gkey TEXT PRIMARY KEY, title TEXT NOT NULL, hours INTEGER NOT NULL DEFAULT 0, xbadge TEXT NOT NULL DEFAULT \'\', xname TEXT NOT NULL DEFAULT \'\', from_ts INTEGER NOT NULL, to_ts INTEGER NOT NULL, ts INTEGER NOT NULL)'),
+      // Το έπαθλο που διάλεξε ο υπεύθυνος για τον Ιανουάριο 2027
+      db.prepare("UPDATE goals SET hours = 2, xbadge = 'xp-snow', xname = 'Ιανουάριος 2027', reward = '' WHERE from_ts <= ? AND to_ts >= ? AND hours = 0 AND xbadge = ''").bind(JAN27, JAN27),
+      db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('goal_v', '1')")
+    ]);
+  }
+  GOAL_READY = true;
+}
+async function snapWins(db, now) {
+  await ensureGoals(db);
+  await db.prepare("INSERT INTO goal_wins (gkey, title, hours, xbadge, xname, from_ts, to_ts, ts) SELECT CAST(from_ts AS TEXT), title, hours, xbadge, xname, from_ts, to_ts, ? FROM goals WHERE target > 0 AND progress >= target AND (hours > 0 OR xbadge != '') " +
+    'ON CONFLICT(gkey) DO UPDATE SET title = excluded.title, hours = excluded.hours, xbadge = excluded.xbadge, xname = excluded.xname, to_ts = excluded.to_ts').bind(now).run();
+}
+const GOAL_KINDS = "('challenge', 'bounty')";
+// Τα έπαθλα (πιασμένα goals) που κέρδισε ένας παίκτης
+async function winsOf(db, nick) {
+  const [w, cl] = await db.batch([
+    db.prepare('SELECT * FROM goal_wins w WHERE EXISTS (SELECT 1 FROM events e WHERE e.nick = ? AND e.kind IN ' + GOAL_KINDS + ' AND e.ts >= w.from_ts AND e.ts <= w.to_ts) ORDER BY from_ts').bind(nick),
+    db.prepare("SELECT code FROM claims WHERE nick = ? AND month = 'GOAL'").bind(nick)
+  ]);
+  const got = cl.results.map(r => r.code);
+  return w.results.map(r => ({ k: r.gkey, title: r.title, hours: r.hours, xbadge: r.xbadge, xname: r.xname, claimed: got.indexOf('G' + r.gkey) >= 0 }));
+}
+function goalOut(g, c) {
+  return { title: g.title, target: g.target, progress: g.progress, reward: g.reward, hours: g.hours || 0, xbadge: g.xbadge || '', xname: g.xname || '', reached: g.target > 0 && g.progress >= g.target,
+    from: g.from_ts, to: g.to_ts, pct: Math.min(100, Math.round(g.progress / Math.max(1, g.target) * 100)), status: c.now < g.from_ts ? 'pre' : c.now > g.to_ts ? 'ended' : 'active' };
 }
 
 /* ---------------- κάρτα παίκτη ---------------- */
@@ -376,7 +422,9 @@ async function hMe(env, b) {
   });
   const comp = cd._completions; delete cd._completions;
   const ach = await checkAch(env, p, c);
-  return { achievements: ach.list, card: cd, challenges: { m: comp, a: (totR.results[0] || { completions: 0 }).completions }, streak: { now: cd.streak, best: p.streak_best }, games, linked, gamesOpen: !!p.games_open };
+  await snapWins(db, c.now);
+  const wins = await winsOf(db, p.nick);
+  return { wins, achievements: ach.list, card: cd, challenges: { m: comp, a: (totR.results[0] || { completions: 0 }).completions }, streak: { now: cd.streak, best: p.streak_best }, games, linked, gamesOpen: !!p.games_open };
 }
 
 async function hCheckin(env, b) {
@@ -1044,7 +1092,7 @@ async function stats(db, c) {
 
 /* ---------------- admin (πάγκος) ---------------- */
 // Δύο επίπεδα: ιδιοκτήτης (ADMIN_KEY, όλα) και προσωπικό (κωδικός από τις Ρυθμίσεις: μόνο εγκρίσεις και δώρα)
-const STAFF_OPS = ['list', 'approve', 'reject', 'claim', 'unclaim']; // το «ποιος είναι μέσα» έρχεται μέσα στο list (και για το προσωπικό)
+const STAFF_OPS = ['list', 'approve', 'reject', 'claim', 'unclaim', 'gclaim', 'gunclaim']; // το «ποιος είναι μέσα» έρχεται μέσα στο list (και για το προσωπικό)
 async function adminRole(env, key) {
   if (!key || typeof key !== 'string') return null;
   if (env.ADMIN_KEY && key === env.ADMIN_KEY) return 'owner';
@@ -1054,6 +1102,7 @@ async function adminRole(env, key) {
 async function hAdmin(env, b) {
   const role = await adminRole(env, b.key);
   if (!role) return { ok: false, msg: 'Λάθος κωδικός.' };
+  await ensureGoals(env.DB);
   if (b.op === 'setname') { // και το προσωπικό: διόρθωση ονοματεπώνυμου
     const db = env.DB; await ensureFullname(db);
     const p = await playerByNick(db, b.nick), fn = clean(b.fullname, 60).replace(/\s+/g, ' ');
@@ -1068,6 +1117,7 @@ async function hAdmin(env, b) {
 
   if (op === 'list') {
     await ensureFullname(db);
+    await snapWins(db, c.now);
     const [pl, xm, cl, tiers, chs, goals, pcs, S] = await db.batch([
       db.prepare('SELECT nick, fullname, status, riot, steam, pubg, dota, ref, badge, games_open, streak, last_day, created_at FROM players ORDER BY status DESC, nick_lc'),
       db.prepare('SELECT nick, xp FROM xp_month WHERE month = ?').bind(c.month),
@@ -1080,14 +1130,23 @@ async function hAdmin(env, b) {
     ]);
     const x = {}; for (const r of xm.results) x[r.nick] = r.xp;
     const cls = {}; for (const r of cl.results) (cls[r.nick] = cls[r.nick] || []).push(r.code);
-    const players = pl.results.map(p => Object.assign(p, { xp: x[p.nick] || 0, tier: tierOf(tiers.results, x[p.nick] || 0), claimed: cls[p.nick] || [] }));
+    // Έπαθλα goal με ώρες για τον πάγκο (πιασμένα goals των τελευταίων ~3 μηνών)
+    const [gw, gel, gcl] = await db.batch([
+      db.prepare('SELECT gkey, title, hours, xbadge, xname, from_ts, to_ts FROM goal_wins WHERE hours > 0 AND to_ts >= ? ORDER BY from_ts').bind(c.now - 95 * 864e5),
+      db.prepare('SELECT DISTINCT e.nick, w.gkey FROM goal_wins w JOIN events e ON e.kind IN ' + GOAL_KINDS + ' AND e.ts >= w.from_ts AND e.ts <= w.to_ts WHERE w.hours > 0 AND w.to_ts >= ?').bind(c.now - 95 * 864e5),
+      db.prepare("SELECT nick, code FROM claims WHERE month = 'GOAL'")
+    ]);
+    const gc = {}; for (const r of gcl.results) gc[r.nick + '|' + r.code] = 1;
+    const gp = {}; for (const r of gel.results) (gp[r.nick] = gp[r.nick] || []).push({ k: r.gkey, c: !!gc[r.nick + '|G' + r.gkey] });
+    const gwins = gw.results.map(w => Object.assign(w, { n: gel.results.filter(r => r.gkey === w.gkey).length, done: gcl.results.filter(r => r.code === 'G' + w.gkey).length }));
+    const players = pl.results.map(p => Object.assign(p, { xp: x[p.nick] || 0, tier: tierOf(tiers.results, x[p.nick] || 0), claimed: cls[p.nick] || [], gw: gp[p.nick] || [] }));
     const settings = {}; for (const r of S.results) if (r.key !== 'staff_key_hash') settings[r.key] = r.value;
     const hasStaff = S.results.some(r => r.key === 'staff_key_hash' && r.value);
     const inside = await insideList(db, c.now);
-    if (role !== 'owner') return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, inside };
+    if (role !== 'owner') return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, inside, gwins };
     const keys = {}; for (const g of GAMES) keys[g] = !!apiKey(env, g);
     const apiRecent = (await db.prepare('SELECT day, nick, g, matches, wins, kills, top4, checked, err FROM api_rows ORDER BY checked DESC LIMIT 15').all()).results;
-    return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, pcs: pcs.results, settings, hasStaff, inside, happy: happyNow(settings, c), games: { keys, recent: apiRecent } };
+    return { ok: true, role, month: monthName(c.month), players, tiers: tiers.results, challenges: chs.results, goals: goals.results, gwins, pcs: pcs.results, settings, hasStaff, inside, happy: happyNow(settings, c), games: { keys, recent: apiRecent } };
   }
   if (op === 'approve') {
     await ensureFullname(db);
@@ -1115,14 +1174,30 @@ async function hAdmin(env, b) {
   }
   if (op === 'claim') { const p = await P(); await db.prepare('INSERT OR IGNORE INTO claims (nick, month, code, ts) VALUES (?,?,?,?)').bind(p.nick, c.month, 'TIER_' + Number(b.n), c.now).run(); return done(); }
   if (op === 'unclaim') { const p = await P(); await db.prepare('DELETE FROM claims WHERE nick = ? AND month = ? AND code = ?').bind(p.nick, c.month, 'TIER_' + Number(b.n)).run(); return done(); }
+  if (op === 'gclaim' || op === 'gunclaim') {
+    const p = await P(); await ensureGoals(db);
+    const w = (await winsOf(db, p.nick)).find(x => x.k === String(b.g || ''));
+    if (!w || !w.hours) return { ok: false, msg: 'Ο ' + p.nick + ' δεν δικαιούται αυτό το δώρο.' };
+    if (op === 'gclaim') await db.prepare("INSERT OR IGNORE INTO claims (nick, month, code, ts) VALUES (?, 'GOAL', ?, ?)").bind(p.nick, 'G' + w.k, c.now).run();
+    else await db.prepare("DELETE FROM claims WHERE nick = ? AND month = 'GOAL' AND code = ?").bind(p.nick, 'G' + w.k).run();
+    return done();
+  }
   if (op === 'config') {
     const st = [];
+    if (Array.isArray(b.goals)) await snapWins(db, c.now); // ό,τι πιάστηκε ήδη κρατιέται πριν αλλάξουν τα goals
     if (Array.isArray(b.tiers)) { st.push(db.prepare('DELETE FROM tiers')); for (const t of b.tiers) st.push(db.prepare('INSERT INTO tiers (n, pts, emoji, reward) VALUES (?,?,?,?)').bind(Number(t.n), Number(t.pts), String(t.emoji || '🎁'), String(t.reward || ''))); }
     if (Array.isArray(b.challenges)) {
       st.push(db.prepare('DELETE FROM challenges'));
       for (const x of b.challenges) st.push(chInsert(db, x));
     }
-    if (Array.isArray(b.goals)) { st.push(db.prepare('DELETE FROM goals')); for (const g of b.goals) st.push(db.prepare('INSERT INTO goals (title, target, reward, from_ts, to_ts, progress) VALUES (?,?,?,?,?,?)').bind(String(g.title), Number(g.target), String(g.reward || ''), Number(g.from_ts), Number(g.to_ts), Number(g.progress || 0))); }
+    if (Array.isArray(b.goals)) {
+      st.push(db.prepare('DELETE FROM goals'));
+      for (const g of b.goals) {
+        const xb = XBADGES.indexOf(String(g.xbadge || '')) >= 0 ? String(g.xbadge) : '';
+        st.push(db.prepare('INSERT INTO goals (title, target, reward, from_ts, to_ts, progress, hours, xbadge, xname) VALUES (?,?,?,?,?,?,?,?,?)').bind(String(g.title), Number(g.target), String(g.reward || ''), Number(g.from_ts), Number(g.to_ts), Number(g.progress || 0),
+          Math.max(0, Math.min(24, Math.round(Number(g.hours) || 0))), xb, xb ? clean(g.xname, 30) : ''));
+      }
+    }
     if (Array.isArray(b.pcs)) { st.push(db.prepare('DELETE FROM pcs')); for (const x of b.pcs) st.push(db.prepare('INSERT INTO pcs (k, name) VALUES (?,?)').bind(String(x.k), String(x.name || ''))); }
     if (b.settings && typeof b.settings === 'object') for (const k of Object.keys(b.settings)) if (k !== 'staff_key_hash') st.push(db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, String(b.settings[k])));
     if (!st.length) return { ok: false, msg: 'Τίποτα για αποθήκευση.' };
@@ -1146,7 +1221,7 @@ async function hAdmin(env, b) {
   }
   if (op === 'export') {
     const out = {};
-    for (const t of ['players', 'events', 'claims', 'tiers', 'challenges', 'goals', 'pcs', 'hof', 'game_stats', 'api_rows', 'settings', 'achievements', 'presence']) out[t] = (await db.prepare('SELECT * FROM ' + t).all()).results;
+    for (const t of ['players', 'events', 'claims', 'tiers', 'challenges', 'goals', 'pcs', 'hof', 'game_stats', 'api_rows', 'settings', 'achievements', 'presence', 'goal_wins']) out[t] = (await db.prepare('SELECT * FROM ' + t).all()).results;
     out.settings = out.settings.filter(r => r.key !== 'staff_key_hash');
     for (const p of out.players) { delete p.pin_hash; delete p.pin_salt; }
     return { ok: true, at: c.now, data: out };
@@ -1180,6 +1255,7 @@ async function handle(req, env) {
       const cd = await card(env.DB, p, clock(Date.now())); delete cd._completions; delete cd.claimed;
       await ensureAch(env.DB);
       cd.achievements = (await env.DB.prepare('SELECT id, ts FROM achievements WHERE nick = ? ORDER BY ts').bind(p.nick).all()).results.map(r => { const a = ACH.find(x => x[0] === r.id); return a ? { id: r.id, em: a[1], name: a[2], got: r.ts } : null; }).filter(Boolean);
+      cd.emblems = (await winsOf(env.DB, p.nick)).filter(w => w.xbadge).map(w => ({ id: w.xbadge, name: w.xname || w.title }));
       return json(cd);
     }
     return json({ ok: true, service: 'theweb-season', time: Date.now() });
