@@ -22,13 +22,18 @@ export const BADGES = ['🎮', '🕹️', '👾', '🤖', '👽', '👻', '💀'
 export const XBADGES = ['xp-snow', 'xp-star', 'xp-gift', 'xp-cup', 'xp-medal', 'xp-sun', 'xp-leaf', 'xp-gem', 'xp-gear'];
 
 /* ---------------- χρόνος (ώρα Αθήνας) ---------------- */
-const FMT = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', weekday: 'short' });
-const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+// Ώρα Αθήνας χωρίς Intl: το new Intl.DateTimeFormat με timeZone φορτώνει δεδομένα ζωνών ώρας και καίει ~10 ms CPU
+// σε κάθε νέο isolate (με λίγη κίνηση, σχεδόν κάθε αίτημα). Ελλάδα = UTC+2, θερινή ώρα (UTC+3) από την τελευταία
+// Κυριακή του Μαρτίου 01:00 UTC ως την τελευταία Κυριακή του Οκτωβρίου 01:00 UTC (κανόνας ΕΕ).
 const pad = n => String(n).padStart(2, '0');
+const lastSun = (y, m) => { const d = new Date(Date.UTC(y, m, 0, 1)); return d.getTime() - d.getUTCDay() * 864e5; }; // m = 3 ή 10
+function athOff(ts) {
+  const y = new Date(ts).getUTCFullYear();
+  return ts >= lastSun(y, 3) && ts < lastSun(y, 10) ? 3 * 36e5 : 2 * 36e5;
+}
 function parts(ts) {
-  const o = {};
-  for (const p of FMT.formatToParts(new Date(ts))) o[p.type] = p.value;
-  return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour, mi: +o.minute, s: +o.second, wd: WD.indexOf(o.weekday) };
+  const d = new Date(Math.floor(ts / 1000) * 1000 + athOff(ts));
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds(), wd: (d.getUTCDay() + 6) % 7 };
 }
 function tzOffset(ts) { const p = parts(ts); return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - Math.floor(ts / 1000) * 1000; }
 function localMidnight(y, m, d) { // ms της 00:00 ώρας Αθήνας (δέχεται και υπερχείλιση ημέρας/μήνα)
@@ -151,8 +156,10 @@ async function getTiers(db) { return (await db.prepare('SELECT n, pts, emoji, re
 
 /* ---------------- κωδικοί PC ---------------- */
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let HKEY = null; // το κλειδί HMAC φτιάχνεται μία φορά ανά isolate (όχι σε κάθε PC/κωδικό)
 async function pcCode(secret, k, win) {
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  if (!HKEY || HKEY.s !== secret) HKEY = { s: secret, p: crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']) };
+  const key = await HKEY.p;
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(k + ':' + win)));
   let s = ''; for (let i = 0; i < 6; i++) s += ALPHA[sig[i] % ALPHA.length];
   return s;
